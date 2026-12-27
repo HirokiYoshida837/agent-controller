@@ -1,0 +1,22 @@
+import type { Config } from "./config.ts";
+import { FileExporter } from "./exporters/file.ts";
+import type { ReportError } from "./pipeline/interfaces.ts";
+import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
+import { SummaryProcessor } from "./processors/summary.ts";
+
+/** 使うpipelineの一覧。processorやexporterを増やしたら、ここで組み合わせる */
+export function createPipelines(config: Config, agentName: string, complain: (text: string) => void): Pipeline[] {
+  // 同じ失敗が続いても、pipelineごとに1度だけ知らせる
+  const reporter = (name: string): ReportError => {
+    let reported = false;
+    return (e) => {
+      if (!reported) complain(`${name} の記録に失敗しました。中継は続けます: ${e.message}`);
+      reported = true;
+    };
+  };
+
+  const reportLog = reporter("log");
+  return [
+    createPipeline(new SummaryProcessor(), new FileExporter(config.logDir, agentName, reportLog), reportLog),
+  ];
+}

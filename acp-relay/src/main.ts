@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { defaultConfigPath, loadConfig, type Config } from "./config.ts";
-import { createFileExporter } from "./exporters/file.ts";
-import { summarize } from "./processors/summary.ts";
+import { createPipelines } from "./pipelines.ts";
 import { relay } from "./relay.ts";
 
 const USAGE = "usage: acp-relay --agent NAME [--config PATH]";
@@ -37,15 +36,10 @@ const config = readConfig(options.config);
 const agent = Object.hasOwn(config.agents, options.agent) ? config.agents[options.agent] : undefined;
 if (!agent) fail(`設定に ${options.agent} がありません。使えるのは: ${Object.keys(config.agents).join(", ")}`, 2);
 
-const log = createFileExporter(config.logDir, options.agent, (e) =>
-  complain(`ログを書けません。中継は続けます: ${e.message}`),
-);
+const pipelines = createPipelines(config, options.agent, complain);
 try {
-  const code = await relay(agent, (record) => {
-    const summary = summarize(record);
-    if (summary) log.write(summary);
-  });
-  await log.close();
+  const code = await relay(agent, (record) => pipelines.forEach((p) => p.accept(record)));
+  await Promise.all(pipelines.map((p) => p.close()));
   process.exit(code);
 } catch (e) {
   fail(`${agent.command} を起動できません: ${(e as Error).message}`, 127);

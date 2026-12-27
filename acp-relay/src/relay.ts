@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
 import type { AgentConfig } from "./config.ts";
-import { createTap, type AcpRecord } from "./tap.ts";
+import type { AcpRecord } from "./pipeline/interfaces.ts";
+import { createTap } from "./tap.ts";
 
 /**
  * エージェントを起動し、標準入出力をそのまま中継する。
  * 通ったメッセージのコピーを onRecord に渡し、エージェントの終了コードを返す。
+ * onRecord は例外を投げてはいけない。
  */
 export function relay(agent: AgentConfig, onRecord: (record: AcpRecord) => void): Promise<number> {
   return new Promise((resolve, reject) => {

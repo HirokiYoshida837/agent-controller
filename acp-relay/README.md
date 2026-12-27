@@ -76,9 +76,32 @@ pipelineを分けることで、「ログには全文、status-hubには状態�
 - 中継は双方向です。メッセージは変更せずに流します。
 - exporterごとにキューを持ち、1つの遅れや失敗が中継や他のexporterに影響しないようにします。
 - 標準出力はACPの通信に使うため、acp-relay自身のログは標準エラーに出します。
-
 - status-hubに送るデータの型は [agent-controller-core](../agent-controller-core/) にあります。
 - 中継にはACPのSDKを使いません。SDKが知らないメッセージも、そのまま流すためです。
+
+## コードの構成
+
+```
+src/
+├── main.ts            引数と設定を読み、中継を始める
+├── config.ts          設定ファイルの読み込みと検査
+├── relay.ts           エージェントの起動と双方向の中継
+├── tap.ts             コピーを1行ずつ読み、AcpRecordにする
+├── pipelines.ts       processorとexporterの組み合わせ
+├── pipeline/
+│   ├── interfaces.ts  AcpRecord、Processor、Exporterの定義
+│   └── pipeline.ts    processorとexporterをつなぎ、失敗を中に閉じ込める
+├── processors/        Processorの実装
+└── exporters/         Exporterの実装
+```
+
+出力を増やすときは、次のようにします。
+
+1. 出したい形に変える `Processor` を `processors/` に作る
+2. 新しい出力先なら、`Exporter` を `exporters/` に作る
+3. `pipelines.ts` で組み合わせる
+
+守る約束は [interfaces.ts](src/pipeline/interfaces.ts) に書いてあります。
 
 ## やらないこと
 

@@ -1,17 +1,8 @@
-export type Side = "client" | "agent";
-
-/** 中継中に通ったメッセージのコピー */
-export type AcpRecord = {
-  /** 通った時刻(ISO 8601) */
-  at: string;
-  /** 送った側 */
-  from: Side;
-  message: unknown;
-};
+import type { AcpRecord, Side } from "./pipeline/interfaces.ts";
 
 /**
  * 流れてくるバイト列を1行ずつ読み、レコードにして渡す関数を返す。
- * JSONでない行は無視する。ここで何が起きても中継には影響させない。
+ * JSONでない行は無視する。
  */
 export function createTap(from: Side, onRecord: (record: AcpRecord) => void): (chunk: Buffer) => void {
   let rest: Buffer[] = [];
@@ -21,9 +12,13 @@ export function createTap(from: Side, onRecord: (record: AcpRecord) => void): (c
       // 文字の途中で分割されて届くことがあるので、行が揃ってから文字列にする
       const line = Buffer.concat([...rest, chunk.subarray(start, end)]).toString("utf8");
       rest = [];
+      let message: unknown;
       try {
-        onRecord({ at: new Date().toISOString(), from, message: JSON.parse(line) });
-      } catch {}
+        message = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      onRecord({ at: new Date().toISOString(), from, message });
     }
     if (start < chunk.length) rest.push(chunk.subarray(start));
   };

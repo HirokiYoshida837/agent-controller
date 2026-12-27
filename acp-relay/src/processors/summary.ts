@@ -1,4 +1,4 @@
-import type { AcpRecord, Side } from "../tap.ts";
+import type { AcpRecord, Processor, Side } from "../pipeline/interfaces.ts";
 
 export type Summary = {
   at: string;
@@ -19,8 +19,13 @@ const text = (v: unknown) => (typeof v === "string" ? v : undefined);
  * 記録してよい項目だけを選び出す。
  * 会話の本文、ファイルの中身、パス、MCPの設定が残らないよう、ここにない項目は捨てる。
  */
-export function summarize({ at, from, message }: AcpRecord): Summary | null {
-  if (typeof message !== "object" || message === null) return null;
+export class SummaryProcessor implements Processor<Summary> {
+  process({ at, from, message }: AcpRecord): Summary[] {
+    return typeof message === "object" && message !== null ? [summarize(at, from, message)] : [];
+  }
+}
+
+function summarize(at: string, from: Side, message: object): Summary {
   const { id, method, params, result, error } = message as Record<string, any>;
   const validId = typeof id === "string" || typeof id === "number" ? id : undefined;
   return {

@@ -67,7 +67,7 @@ test("ログを書けなくても中継する", async (t) => {
   const relayed = await run([main, "--agent", "fake", "--config", config]);
   assert.ok(relayed.out.equals(direct.out));
   assert.equal(relayed.code, 3);
-  assert.match(relayed.err, /ログを書けません/);
+  assert.match(relayed.err, /log の記録に失敗しました/);
 });
 
 test("起動できないときは理由を標準エラーに出し、標準出力には何も出さない", async (t) => {
