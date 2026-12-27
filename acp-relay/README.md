@@ -2,7 +2,7 @@
 
 ACPクライアントとAIエージェントの間に入る中継プログラムです。クライアントからは、普通のACPエージェントに見えます。
 
-今できるのは、中継と、通ったメッセージの要約をファイルに記録することです。状態の判定、status-hubへの送信、テレメトリーはまだありません。
+今できるのは、中継と、通ったメッセージの要約の記録です。セッションの状態の判定もでき、今はファイルに出しています。status-hubへの送信とテレメトリーはまだありません。
 
 ## 使い方
 
@@ -41,7 +41,41 @@ Node.js 24以降が必要です。リポジトリの直下で `npm install` を�
 
 記録するのは、時刻、送った側、種類、リクエスト番号、メソッド名、セッションID、更新の種類、終了理由、エラー番号だけです。会話の本文、ファイルの中身、パス、MCPの設定は記録しません。項目は [summary.ts](src/processors/summary.ts) で選んでいます。
 
-古いファイルは自動では消えません。
+### 状態
+
+`logs/status/` には、セッションの状態が変わったときだけ1行書きます。形は [StatusEvent](../agent-controller-core/src/status.ts) です。こちらには**作業フォルダのフルパス**(`cwd`)が入ります。
+
+```json
+{"agent":"claude","sessionId":"...","cwd":"C:/work/app","state":"needs_input","at":"2026-12-27T11:26:06.956Z"}
+```
+
+- 指示が一度も送られていないセッションは出しません。タブを開いただけでも作られるためです。
+- サブエージェントは親のセッションに含めます。動いている間は、親の応答が終わっても `running` のままです。
+- 停止したときは `idle`、`end_turn` 以外の理由で終わったときは `error` になります。
+- acp-relayが強制終了されると、`ended` は出ません。
+
+古いファイルは、どちらも自動では消えません。
+
+## 動作確認
+
+Git Bashで実行します。まず1つ指示を送ります。`acp-relay` のコードを変えた後にIDEから試すときは、IDEを再起動してください。
+
+```bash
+./tools/ask/ask.ts --mode default "test.txtを作って"
+```
+
+最新のログを見ます。
+
+```bash
+cat "$(ls -t ~/.agent-controller/logs/*.jsonl | head -1)"          # メッセージの要約
+cat "$(ls -t ~/.agent-controller/logs/status/*.jsonl | head -1)"   # 状態の変化
+```
+
+IDEから使っている間、状態の変化を見続けます。
+
+```bash
+tail -f "$(ls -t ~/.agent-controller/logs/status/*.jsonl | head -1)"
+```
 
 ## 設計
 

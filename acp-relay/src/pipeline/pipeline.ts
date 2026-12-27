@@ -10,15 +10,17 @@ export interface Pipeline {
 
 /** processorとexporterをつなぐ。中で起きた失敗は report に渡し、中継や他のpipelineには広げない */
 export function createPipeline<T>(processor: Processor<T>, exporter: Exporter<T>, report: ReportError): Pipeline {
+  const exportAll = (produce: () => T[]) => {
+    try {
+      for (const value of produce()) exporter.export(value);
+    } catch (e) {
+      report(e as Error);
+    }
+  };
   return {
-    accept(record) {
-      try {
-        for (const value of processor.process(record)) exporter.export(value);
-      } catch (e) {
-        report(e as Error);
-      }
-    },
+    accept: (record) => exportAll(() => processor.process(record)),
     async close() {
+      exportAll(() => processor.finish?.() ?? []);
       let timer: NodeJS.Timeout | undefined;
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("終了処理が時間内に終わりませんでした")), CLOSE_TIMEOUT_MS);

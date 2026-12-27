@@ -18,6 +18,8 @@ export type AcpRecord = {
  */
 export interface Processor<Out> {
   process(record: AcpRecord): Out[];
+  /** 中継が終わったときに1度だけ呼ばれる。最後に出すものがあれば返す */
+  finish?(): Out[];
 }
 
 /**

@@ -6,7 +6,8 @@
     "node": ">=24"
   },
   "workspaces": [
-    "agent-controller-core"
+    "agent-controller-core",
+    "acp-relay"
   ],
   "scripts": {
     "test": "node --test \"*/test/*.test.ts\"",

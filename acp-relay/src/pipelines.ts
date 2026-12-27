@@ -1,7 +1,9 @@
+import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FileExporter } from "./exporters/file.ts";
 import type { ReportError } from "./pipeline/interfaces.ts";
 import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
+import { StatusProcessor } from "./processors/status.ts";
 import { SummaryProcessor } from "./processors/summary.ts";
 
 /** 使うpipelineの一覧。processorやexporterを増やしたら、ここで組み合わせる */
@@ -16,7 +18,13 @@ export function createPipelines(config: Config, agentName: string, complain: (te
   };
 
   const reportLog = reporter("log");
+  const reportStatus = reporter("status");
   return [
     createPipeline(new SummaryProcessor(), new FileExporter(config.logDir, agentName, reportLog), reportLog),
+    createPipeline(
+      new StatusProcessor(agentName),
+      new FileExporter(join(config.logDir, "status"), agentName, reportStatus),
+      reportStatus,
+    ),
   ];
 }

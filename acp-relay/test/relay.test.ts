@@ -44,7 +44,7 @@ test("直接つないだ場合と同じ出力と終了コードになり、要�
   assert.equal(relayed.code, 3);
   assert.equal(relayed.err, "");
 
-  const files = readdirSync(logDir);
+  const files = readdirSync(logDir).filter((f) => f.endsWith(".jsonl"));
   assert.equal(files.length, 1);
   const text = readFileSync(join(logDir, files[0]!), "utf8");
   assert.doesNotMatch(text, /秘密|secret|TOKEN/);
@@ -59,6 +59,10 @@ test("直接つないだ場合と同じ出力と終了コードになり、要�
     { type: "notification", method: "session/update", sessionId: "s1", update: "agent_message_chunk" },
     { type: "response", id: 2, stopReason: "end_turn" },
   ]);
+
+  const statusDir = join(logDir, "status");
+  const status = readFileSync(join(statusDir, readdirSync(statusDir)[0]!), "utf8").trim().split("\n");
+  assert.deepEqual(status.map((l) => JSON.parse(l).state), ["running", "done", "ended"]);
 });
 
 test("ログを書けなくても中継する", async (t) => {
