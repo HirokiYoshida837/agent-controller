@@ -1,0 +1,17 @@
+{
+  "name": "agent-controller",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "agent-controller-core"
+  ],
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

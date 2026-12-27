@@ -1,0 +1,26 @@
+/**
+ * セッションの状態。
+ *
+ * - idle: 待機中。まだ指示がないか、ユーザーが止めた
+ * - running: 作業中
+ * - needs_input: 承認や質問への回答を待っている
+ * - done: 作業が正常に終わった
+ * - error: 作業が正常に終わらなかった
+ * - unknown: エージェントが状態を把握できていない
+ * - ended: セッションが閉じられたか、acp-relayが終了した
+ */
+export type SessionState = "idle" | "running" | "needs_input" | "done" | "error" | "unknown" | "ended";
+
+/** セッションの状態が変わるたびに、acp-relayがstatus-hubに1件送る */
+export type StatusEvent = {
+  /** 設定ファイルでのエージェントの名前(例: claude) */
+  agent: string;
+  /** ACPのsessionId */
+  sessionId: string;
+  /** 作業フォルダのフルパス。分からなければ null */
+  cwd: string | null;
+  /** 変わった後の状態 */
+  state: SessionState;
+  /** 変わった時刻(ISO 8601) */
+  at: string;
+};

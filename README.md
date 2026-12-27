@@ -1,34 +1,45 @@
 # agent-controller
 
-ACP(Agent Client Protocol)を介してClaude CodeなどのAIエージェントに命令を出しながら、その入出力をACPの層で取得し、ログへの記録や外部へのステータス通知に使うためのリポジトリです。
+ACP(Agent Client Protocol)のクライアントとAIエージェントの間に入り、やりとりを中継しながら、ログ、ステータス通知、テレメトリーに使うデータを取り出すためのリポジトリです。
 
 複数のプロジェクトを、ディレクトリごとに分けて置いています。
 
-## 構成
-
 | ディレクトリ | 役割 | 状態 |
 |---|---|---|
-| [acp-interceptor](acp-interceptor/) | AIエージェントをwrapし、ACPの入出力をinterceptして送り出す | 未実装 |
-| [collector-server](collector-server/) | interceptしたデータを集め、ログ保存や外部hookへの通知を行う簡易サーバー | 未実装 |
+| [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 設計中 |
+| [status-hub](status-hub/) | 複数のacp-relayから状態を集め、外部のhookに通知する | 設計中 |
+| [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
 
 ## 全体像
 
 ```
-ACPクライアント(IDE、CLIなど)
-      │ ▲
-      ▼ │  ACP(標準入出力のJSON-RPC)
-acp-interceptor ───── イベント ─────▶ collector-server
-      │ ▲                                   │
-      ▼ │  ACP                              ├─▶ ログ
-AIエージェント(Claude Codeなど)             └─▶ 外部のステータスhook
+ IntelliJ IDEA / Air ─┐                       ┌─ Claude Code
+ シェルスクリプト     ─┼─ ACP ─ acp-relay ─ ACP ─┼─ Codex
+ その他のACPクライアント ─┘          │              └─ その他のエージェント
+                                 │ コピー
+                     ┌───────────┼───────────┐
+                     ▼           ▼           ▼
+                status-hub    ログファイル   テレメトリー
+                     │
+                     ▼
+               外部のhook
 ```
+
+接続先のエージェントは、設定ファイルで選べるようにします。
 
 ## 方針
 
-- 中継を最優先にします。記録や送信に失敗しても、クライアントとエージェントの通信は止めません。
-- interceptorは取得と送信だけを行い、保存と通知はサーバーに任せます。
-- ACPの入出力には会話の内容やファイルの中身が含まれます。外部に通知する項目は、明示的に選んだものに限ります。
+- **中継を最優先にする。** 加工や出力が遅れても失敗しても、クライアントとエージェントの通信は止めません。
+- **中継するメッセージは変更しない。** 加工するのはコピーだけです。
+- **外部に出す項目は明示的に選ぶ。** ACPのやりとりには、会話の内容、ファイルの中身、認証情報が含まれることがあります。
 
-## 関連
+ACPのProxy Chainsは、まだドラフトのため使いません(2026年12月時点)。
 
-先行の試作が、別リポジトリの `develop-hub/acp-status` にあります。wrapperで状態を取得し、MIDI機器(DDJ-400)で表示と操作を行うものです。
+## 開発
+
+すべてTypeScriptで書き、Node.js 24以降でビルドせずに実行します。
+
+```
+npm install
+npm run typecheck
+```
