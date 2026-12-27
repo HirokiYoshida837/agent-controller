@@ -6,7 +6,10 @@ ACPクライアントとAIエージェントの間に入る中継プログラム
 
 ## 使い方
 
-Node.js 24以降が必要です。リポジトリの直下で `npm install` を済ませておきます。
+次のものが必要です。
+
+- Node.js 24以降。リポジトリの直下で `npm install` を済ませておきます。
+- ACPに対応したエージェント。acp-relayには含まれないので、各自で用意します。Claude Codeなら、アダプターの [`@agentclientprotocol/claude-agent-acp`](https://www.npmjs.com/package/@agentclientprotocol/claude-agent-acp) を使います。
 
 1. [config.example.json](config.example.json) を `~/.agent-controller/config.json` にコピーし、エージェントの起動コマンドを書きます。
 
@@ -21,6 +24,8 @@ Node.js 24以降が必要です。リポジトリの直下で `npm install` を�
    }
    ```
 
+   `claude` の部分は、自分で決める名前です。`command` と `args` に書いたものが、そのまま起動されます。
+
    Windowsでは `npx.cmd` のような `.cmd` を直接起動できません。`node` とJSファイルのパスを書いてください。
 
 2. ACPクライアントに、次のコマンドをエージェントとして登録します。
@@ -28,6 +33,8 @@ Node.js 24以降が必要です。リポジトリの直下で `npm install` を�
    ```
    node C:/path/to/agent-controller/acp-relay/src/main.ts --agent claude
    ```
+
+   `--agent` には、1で付けた名前を書きます。PATHの通った `claude` コマンドを指すものではありません。この名前は、ログのファイル名と、状態の `agent` にも使われます。
 
 別の設定ファイルを使うときは `--config PATH` を付けます。
 
@@ -158,6 +165,7 @@ src/
 ## やらないこと
 
 - 中継するメッセージの書き換えや、承認の代行
+- エージェントやアダプターの同梱、インストール、更新
 - 複数の接続の集約と、外部hookへの通知(status-hubの役割)
 
 ## 未決定
