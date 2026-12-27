@@ -17,14 +17,19 @@ export function createPipelines(config: Config, agentName: string, complain: (te
     };
   };
 
-  const reportLog = reporter("log");
-  const reportStatus = reporter("status");
-  return [
-    createPipeline(new SummaryProcessor(), new FileExporter(config.logDir, agentName, reportLog), reportLog),
-    createPipeline(
-      new StatusProcessor(agentName),
-      new FileExporter(join(config.logDir, "status"), agentName, reportStatus),
-      reportStatus,
-    ),
-  ];
+  const { logDir, logs } = config;
+  const pipelines: Pipeline[] = [];
+  if (logs.messages !== "off") {
+    const report = reporter("messages");
+    pipelines.push(
+      createPipeline(new SummaryProcessor(logs.messages), new FileExporter(logDir, agentName, report), report),
+    );
+  }
+  if (logs.status) {
+    const report = reporter("status");
+    pipelines.push(
+      createPipeline(new StatusProcessor(agentName), new FileExporter(join(logDir, "status"), agentName, report), report),
+    );
+  }
+  return pipelines;
 }

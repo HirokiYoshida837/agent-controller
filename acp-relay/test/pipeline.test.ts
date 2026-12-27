@@ -50,7 +50,7 @@ test("exporterが終わらなくても、closeは戻る", async (t) => {
 });
 
 test("SummaryProcessorは、オブジェクトでないメッセージを捨てる", () => {
-  const summary = new SummaryProcessor();
+  const summary = new SummaryProcessor("main");
   for (const m of [null, 1, "text"]) assert.deepEqual(summary.process(record(m)), []);
   assert.equal(summary.process(record({ method: "session/update" }))[0]?.type, "notification");
 });

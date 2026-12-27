@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -37,7 +37,7 @@ function setup(t: TestContext, extra: object = {}) {
 }
 
 test("直接つないだ場合と同じ出力と終了コードになり、要約だけが記録される", async (t) => {
-  const { config, logDir } = setup(t);
+  const { config, logDir } = setup(t, { logs: { messages: "all" } });
   const direct = await run([fake]);
   const relayed = await run([main, "--agent", "fake", "--config", config]);
   assert.ok(relayed.out.equals(direct.out));
@@ -55,9 +55,9 @@ test("直接つないだ場合と同じ出力と終了コードになり、要�
     { type: "request", id: 2, method: "session/prompt", sessionId: "s1" },
   ]);
   assert.deepEqual(pick("agent"), [
-    { type: "response", id: 1, sessionId: "s1" },
+    { type: "response", id: 1, method: "session/new", sessionId: "s1" },
     { type: "notification", method: "session/update", sessionId: "s1", update: "agent_message_chunk" },
-    { type: "response", id: 2, stopReason: "end_turn" },
+    { type: "response", id: 2, method: "session/prompt", stopReason: "end_turn" },
   ]);
 
   const statusDir = join(logDir, "status");
@@ -71,7 +71,14 @@ test("ログを書けなくても中継する", async (t) => {
   const relayed = await run([main, "--agent", "fake", "--config", config]);
   assert.ok(relayed.out.equals(direct.out));
   assert.equal(relayed.code, 3);
-  assert.match(relayed.err, /log の記録に失敗しました/);
+  assert.match(relayed.err, /messages の記録に失敗しました/);
+});
+
+test("ログを両方オフにすると、何も作らずに中継する", async (t) => {
+  const { config, logDir } = setup(t, { logs: { messages: "off", status: false } });
+  const relayed = await run([main, "--agent", "fake", "--config", config]);
+  assert.equal(relayed.code, 3);
+  assert.equal(existsSync(logDir), false);
 });
 
 test("起動できないときは理由を標準エラーに出し、標準出力には何も出さない", async (t) => {
@@ -94,4 +101,6 @@ test("設定の誤りを見つける", () => {
   assert.throws(() => parseConfig('{"agents":{"a/b":{"command":"x"}}}'), /名前/);
   assert.throws(() => parseConfig('{"agents":{"a":{}}}'), /command/);
   assert.throws(() => parseConfig('{"agents":{"a":{"command":"x","args":[1]}}}'), /args/);
+  assert.throws(() => parseConfig('{"agents":{},"logs":{"messages":"none"}}'), /logs.messages/);
+  assert.throws(() => parseConfig('{"agents":{},"logs":{"status":"off"}}'), /logs.status/);
 });

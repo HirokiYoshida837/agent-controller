@@ -1,9 +1,16 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { SummaryLevel } from "./processors/summary.ts";
 
 export type AgentConfig = { command: string; args: string[] };
-export type Config = { agents: Record<string, AgentConfig>; logDir: string };
+export type LogConfig = {
+  /** メッセージの要約 */
+  messages: "off" | SummaryLevel;
+  /** 状態の変化 */
+  status: boolean;
+};
+export type Config = { agents: Record<string, AgentConfig>; logDir: string; logs: LogConfig };
 
 const home = join(homedir(), ".agent-controller");
 export const defaultConfigPath = join(home, "config.json");
@@ -25,7 +32,16 @@ export function parseConfig(text: string): Config {
   }
   const logDir = raw.logDir ?? join(home, "logs");
   if (typeof logDir !== "string") throw new Error("logDir は文字列にしてください");
-  return { agents, logDir };
+  return { agents, logDir, logs: parseLogs(raw.logs ?? {}) };
+}
+
+function parseLogs(raw: unknown): LogConfig {
+  if (!isObject(raw)) throw new Error("logs はオブジェクトにしてください");
+  const { messages = "main", status = true } = raw;
+  if (messages !== "off" && messages !== "main" && messages !== "all")
+    throw new Error('logs.messages は "off"、"main"、"all" のどれかにしてください');
+  if (typeof status !== "boolean") throw new Error("logs.status は true か false にしてください");
+  return { messages, status };
 }
 
 export const loadConfig = (path: string): Config => parseConfig(readFileSync(path, "utf8"));
