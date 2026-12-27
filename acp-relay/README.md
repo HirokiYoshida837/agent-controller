@@ -2,9 +2,48 @@
 
 ACPクライアントとAIエージェントの間に入る中継プログラムです。クライアントからは、普通のACPエージェントに見えます。
 
-まだ実装はありません。以下は設計です。
+今できるのは、中継と、通ったメッセージの要約をファイルに記録することです。状態の判定、status-hubへの送信、テレメトリーはまだありません。
 
-## 構成
+## 使い方
+
+Node.js 24以降が必要です。リポジトリの直下で `npm install` を済ませておきます。
+
+1. [config.example.json](config.example.json) を `~/.agent-controller/config.json` にコピーし、エージェントの起動コマンドを書きます。
+
+   ```json
+   {
+     "agents": {
+       "claude": {
+         "command": "node",
+         "args": ["C:/path/to/claude-agent-acp/dist/index.js"]
+       }
+     }
+   }
+   ```
+
+   Windowsでは `npx.cmd` のような `.cmd` を直接起動できません。`node` とJSファイルのパスを書いてください。
+
+2. ACPクライアントに、次のコマンドをエージェントとして登録します。
+
+   ```
+   node C:/path/to/agent-controller/acp-relay/src/main.ts --agent claude
+   ```
+
+別の設定ファイルを使うときは `--config PATH` を付けます。
+
+## 記録
+
+`~/.agent-controller/logs/` に、起動ごとに1つのJSONLファイルを作ります。場所は設定の `logDir` で変えられます。
+
+```json
+{"at":"2026-12-27T11:18:09.108Z","from":"client","type":"request","id":2,"method":"session/prompt","sessionId":"..."}
+```
+
+記録するのは、時刻、送った側、種類、リクエスト番号、メソッド名、セッションID、更新の種類、終了理由、エラー番号だけです。会話の本文、ファイルの中身、パス、MCPの設定は記録しません。項目は [summary.ts](src/processors/summary.ts) で選んでいます。
+
+古いファイルは自動では消えません。
+
+## 設計
 
 OpenTelemetry Collectorの考え方を参考に、部品を分けます。
 
@@ -41,38 +80,6 @@ pipelineを分けることで、「ログには全文、status-hubには状態�
 - status-hubに送るデータの型は [agent-controller-core](../agent-controller-core/) にあります。
 - 中継にはACPのSDKを使いません。SDKが知らないメッセージも、そのまま流すためです。
 
-## 使い方のイメージ
-
-クライアントには、次のコマンドをエージェントとして登録します。
-
-```
-acp-relay --agent claude
-```
-
-設定ファイルの案です。
-
-```yaml
-agents:
-  claude: { command: node, args: [path/to/claude-agent-acp/dist/index.js] }
-  codex:  { command: path/to/codex-acp }
-
-processors:
-  redact: {}         # 秘密情報を取り除く
-  session-state: {}  # セッションの状態を判定する
-
-exporters:
-  file:       { path: ./logs }
-  status-hub: { url: http://127.0.0.1:4700 }
-  otlp:       { endpoint: http://127.0.0.1:4318 }
-
-pipelines:
-  log:       { processors: [redact], exporters: [file] }
-  status:    { processors: [session-state], exporters: [status-hub] }
-  telemetry: { processors: [session-state], exporters: [otlp] }
-```
-
-接続先は、ACPで話せる必要があります。Claude Codeには `@agentclientprotocol/claude-agent-acp` を挟みます。Codexで使うアダプターは未確認です。
-
 ## やらないこと
 
 - 中継するメッセージの書き換えや、承認の代行
@@ -80,5 +87,6 @@ pipelines:
 
 ## 未決定
 
-- 設定ファイルの形式と置き場所
+- 出力先が増えたときの、pipelineの設定方法
+- Codexで使うアダプター
 - テレメトリーで取る項目

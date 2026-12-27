@@ -6,7 +6,7 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 
 | ディレクトリ | 役割 | 状態 |
 |---|---|---|
-| [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 設計中 |
+| [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継と要約の記録まで実装済み |
 | [status-hub](status-hub/) | 複数のacp-relayから状態を集め、外部のhookに通知する | 設計中 |
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
 
@@ -42,4 +42,5 @@ ACPのProxy Chainsは、まだドラフトのため使いません(2026年12月�
 ```
 npm install
 npm run typecheck
+npm test
 ```
