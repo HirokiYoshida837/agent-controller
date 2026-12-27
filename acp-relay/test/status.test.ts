@@ -82,6 +82,18 @@ test("ACP v2では state_update で決まり、再送された idle は完了に
   assert.deepEqual(state("idle", "end_turn"), []);
 });
 
+test("開き直したセッションは、指示がなくても idle を出す", () => {
+  for (const method of ["session/load", "session/resume"]) {
+    const { client, agent, pass } = open();
+    client({ id: 5, method, params: { sessionId: "old", cwd: "/old" } });
+    assert.deepEqual(pass("agent", { id: 5, result: {} }), [
+      { agent: "claude", sessionId: "old", cwd: "/old", state: "idle", at: "t" },
+    ]);
+    client({ id: 6, method, params: { sessionId: "gone", cwd: "/old" } });
+    assert.deepEqual(agent({ id: 6, error: { code: -32002 } }), []);
+  }
+});
+
 test("閉じたときと中継が終わったときに ended を出す。使われていないセッションは出さない", () => {
   const { processor, client, agent } = open();
   assert.deepEqual(processor.finish(), []);

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FileExporter } from "./exporters/file.ts";
+import { HttpExporter } from "./exporters/http.ts";
 import type { ReportError } from "./pipeline/interfaces.ts";
 import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
 import { StatusProcessor } from "./processors/status.ts";
@@ -12,12 +13,12 @@ export function createPipelines(config: Config, agentName: string, complain: (te
   const reporter = (name: string): ReportError => {
     let reported = false;
     return (e) => {
-      if (!reported) complain(`${name} の記録に失敗しました。中継は続けます: ${e.message}`);
+      if (!reported) complain(`${name} の出力に失敗しました。中継は続けます: ${e.message}`);
       reported = true;
     };
   };
 
-  const { logDir, logs } = config;
+  const { logDir, logs, statusHub } = config;
   const pipelines: Pipeline[] = [];
   if (logs.messages !== "off") {
     const report = reporter("messages");
@@ -30,6 +31,10 @@ export function createPipelines(config: Config, agentName: string, complain: (te
     pipelines.push(
       createPipeline(new StatusProcessor(agentName), new FileExporter(join(logDir, "status"), agentName, report), report),
     );
+  }
+  if (statusHub) {
+    const report = reporter("statusHub");
+    pipelines.push(createPipeline(new StatusProcessor(agentName), new HttpExporter(statusHub, report), report));
   }
   return pipelines;
 }

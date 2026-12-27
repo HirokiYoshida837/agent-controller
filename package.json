@@ -7,7 +7,8 @@
   },
   "workspaces": [
     "agent-controller-core",
-    "acp-relay"
+    "acp-relay",
+    "status-hub"
   ],
   "scripts": {
     "test": "node --test \"*/test/*.test.ts\"",

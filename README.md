@@ -6,8 +6,8 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 
 | ディレクトリ | 役割 | 状態 |
 |---|---|---|
-| [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継、要約の記録、状態の判定まで実装済み |
-| [status-hub](status-hub/) | 複数のacp-relayから状態を集め、外部のhookに通知する | 設計中 |
+| [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継、要約の記録、状態の判定と送信まで実装済み |
+| [status-hub](status-hub/) | 複数のacp-relayから状態を集め、今の一覧を返す | 状態の受け取りと一覧まで実装済み |
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
 | [tools](tools/) | acp-relay経由で指示を送るなど、手元で使うスクリプト | `ask` を実装済み |
 
@@ -23,7 +23,7 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
                 status-hub    ログファイル   テレメトリー
                      │
                      ▼
-               外部のhook
+          外部との連携(将来)
 ```
 
 接続先のエージェントは、設定ファイルで選べるようにします。

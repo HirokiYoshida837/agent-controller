@@ -1,0 +1,10 @@
+{
+  "name": "status-hub",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": "src/main.ts",
+  "dependencies": {
+    "agent-controller-core": "0.0.0"
+  }
+}

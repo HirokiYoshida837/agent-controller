@@ -10,7 +10,7 @@ export type LogConfig = {
   /** 状態の変化 */
   status: boolean;
 };
-export type Config = { agents: Record<string, AgentConfig>; logDir: string; logs: LogConfig };
+export type Config = { agents: Record<string, AgentConfig>; logDir: string; logs: LogConfig; statusHub: string | null };
 
 const home = join(homedir(), ".agent-controller");
 export const defaultConfigPath = join(home, "config.json");
@@ -32,7 +32,15 @@ export function parseConfig(text: string): Config {
   }
   const logDir = raw.logDir ?? join(home, "logs");
   if (typeof logDir !== "string") throw new Error("logDir は文字列にしてください");
-  return { agents, logDir, logs: parseLogs(raw.logs ?? {}) };
+  return { agents, logDir, logs: parseLogs(raw.logs ?? {}), statusHub: parseStatusHub(raw.statusHub) };
+}
+
+/** 状態の送り先のURL。省略したときは送らない */
+function parseStatusHub(raw: unknown): string | null {
+  if (raw === undefined) return null;
+  if (typeof raw !== "string" || !/^https?:$/.test(URL.parse(raw)?.protocol ?? ""))
+    throw new Error("statusHub は http:// か https:// で始まるURLにしてください");
+  return raw;
 }
 
 function parseLogs(raw: unknown): LogConfig {

@@ -11,11 +11,14 @@ type Session = {
   children: Set<string>;
   /** 作業していないときの状態 */
   resting: SessionState;
+  /** 以前のセッションを開き直したもの */
+  reopened: boolean;
   /** 最後に出した状態。まだ何も出していなければ null */
   reported: SessionState | null;
 };
 
 const OPENING = new Set(["session/new", "session/load", "session/resume", "session/fork"]);
+const REOPENING = new Set(["session/load", "session/resume"]);
 const CLOSING = new Set(["session/close", "session/delete"]);
 const ASKING = new Set(["session/request_permission", "elicitation/create"]);
 
@@ -28,7 +31,9 @@ function afterStop(stopReason: unknown): SessionState {
 /**
  * メッセージからセッションの状態を求め、変わったときだけ出す。
  *
- * - 指示が一度も送られていないセッションは出さない。タブを開いただけでも作られるため
+ * - 新しいセッションは、最初の指示が送られるまで出さない。タブを開いただけでも作られるため
+ * - 開き直したセッションは、指示がなくても idle を出す。前のacp-relayが強制終了されて
+ *   running などのまま残った状態を、受け取る側で上書きできるようにするため
  * - サブエージェントは独立したセッションとして扱わず、親の状態に含める
  */
 export class StatusProcessor implements Processor<StatusEvent> {
@@ -101,6 +106,7 @@ export class StatusProcessor implements Processor<StatusEvent> {
       if (typeof id !== "string") return;
       const session = this.#session(id);
       if (typeof params?.cwd === "string") session.cwd = params.cwd;
+      if (REOPENING.has(method)) session.reopened = true;
       session.children.clear(); // 履歴の再生で届いたもの。今動いているとは限らない
     } else if (CLOSING.has(method)) return params?.sessionId;
   }
@@ -148,7 +154,7 @@ export class StatusProcessor implements Processor<StatusEvent> {
     const events: StatusEvent[] = [];
     for (const [sessionId, session] of this.#sessions) {
       const state = this.#stateOf(session, asking.has(sessionId));
-      const unused = session.reported === null && state === "idle";
+      const unused = session.reported === null && !session.reopened && state === "idle";
       if (unused || state === session.reported) continue;
       session.reported = state;
       events.push({ agent: this.#agent, sessionId, cwd: session.cwd, state, at });
@@ -173,7 +179,7 @@ export class StatusProcessor implements Processor<StatusEvent> {
   #session(id: string): Session {
     let session = this.#sessions.get(id);
     if (!session) {
-      session = { cwd: null, turns: 0, blocked: false, children: new Set(), resting: "idle", reported: null };
+      session = { cwd: null, turns: 0, blocked: false, children: new Set(), resting: "idle", reopened: false, reported: null };
       this.#sessions.set(id, session);
     }
     return session;

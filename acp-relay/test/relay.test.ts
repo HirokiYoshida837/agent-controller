@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { createHub } from "../../status-hub/src/server.ts";
 import { parseConfig } from "../src/config.ts";
 
 const main = join(import.meta.dirname, "../src/main.ts");
@@ -71,7 +73,7 @@ test("ログを書けなくても中継する", async (t) => {
   const relayed = await run([main, "--agent", "fake", "--config", config]);
   assert.ok(relayed.out.equals(direct.out));
   assert.equal(relayed.code, 3);
-  assert.match(relayed.err, /messages の記録に失敗しました/);
+  assert.match(relayed.err, /messages の出力に失敗しました/);
 });
 
 test("ログを両方オフにすると、何も作らずに中継する", async (t) => {
@@ -79,6 +81,26 @@ test("ログを両方オフにすると、何も作らずに中継する", async
   const relayed = await run([main, "--agent", "fake", "--config", config]);
   assert.equal(relayed.code, 3);
   assert.equal(existsSync(logDir), false);
+});
+
+test("状態をstatus-hubに送り、終わるときの ended まで届く", async (t) => {
+  const states: string[] = [];
+  const hub = createHub((e) => states.push(`${e.agent} ${e.state}`));
+  await new Promise<void>((r) => hub.listen(0, "127.0.0.1", r));
+  t.after(() => hub.close());
+  const { config } = setup(t, { statusHub: `http://127.0.0.1:${(hub.address() as AddressInfo).port}/status` });
+  const relayed = await run([main, "--agent", "fake", "--config", config]);
+  assert.equal(relayed.err, "");
+  assert.deepEqual(states, ["fake running", "fake done", "fake ended"]);
+});
+
+test("status-hubが動いていなくても中継する", async (t) => {
+  const { config } = setup(t, { statusHub: "http://127.0.0.1:1/status" });
+  const direct = await run([fake]);
+  const relayed = await run([main, "--agent", "fake", "--config", config]);
+  assert.ok(relayed.out.equals(direct.out));
+  assert.equal(relayed.code, 3);
+  assert.match(relayed.err, /statusHub の出力に失敗しました/);
 });
 
 test("起動できないときは理由を標準エラーに出し、標準出力には何も出さない", async (t) => {
@@ -103,4 +125,5 @@ test("設定の誤りを見つける", () => {
   assert.throws(() => parseConfig('{"agents":{"a":{"command":"x","args":[1]}}}'), /args/);
   assert.throws(() => parseConfig('{"agents":{},"logs":{"messages":"none"}}'), /logs.messages/);
   assert.throws(() => parseConfig('{"agents":{},"logs":{"status":"off"}}'), /logs.status/);
+  assert.throws(() => parseConfig('{"agents":{},"statusHub":"localhost:4700"}'), /statusHub/);
 });
