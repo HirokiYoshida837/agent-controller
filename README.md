@@ -9,6 +9,7 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 | [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継と要約の記録まで実装済み |
 | [status-hub](status-hub/) | 複数のacp-relayから状態を集め、外部のhookに通知する | 設計中 |
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
+| [tools](tools/) | acp-relay経由で指示を送るなど、手元で使うスクリプト | `ask` を実装済み |
 
 ## 全体像
 
