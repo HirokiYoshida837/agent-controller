@@ -85,6 +85,14 @@ node integrations/controllers/ddj-400-connector/src/main.ts --test
 node integrations/controllers/ddj-400-connector/src/main.ts --terminal
 ```
 
+`--browser` を付けると、パッドをブラウザのページに出します。表示された `http://127.0.0.1:4710` を開いてください。クリックか、キーの1〜8で押せます。ポートは `--port` で変えられます。
+
+```bash
+node integrations/controllers/ddj-400-connector/src/main.ts --browser
+```
+
+パッドの割り当てと光り方は、実機と同じコードで動きます。MIDIの信号そのものは試せません。ページはこのPCからだけ開けます。
+
 status-hubを通して試すときは、`--test` を付けずに起動し、別のターミナルから状態を送ります。`state` を変えると光り方が変わります。
 
 ```bash
