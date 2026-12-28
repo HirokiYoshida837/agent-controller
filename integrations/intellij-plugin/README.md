@@ -34,7 +34,8 @@ curl http://127.0.0.1:4700/select-group -d '{"groupId":"..."}'
 |---|---|
 | `connected to status-hub` | status-hubにつながった |
 | `no Agent Sessions tool window` | Airの一覧を持つウィンドウがない |
-| `session group is not in the list` | 一覧にそのグループの行がない |
+| `session list is not found` | ウィンドウの中に一覧が見つからない |
+| `session group is not in the list` | 一覧にそのグループの行がない。`rows` は、見えている行の種類 |
 
 つなぐ先は `http://127.0.0.1:4700/status/stream` です。変えるときは、`Help → Edit Custom VM Options...` に `-DagentController.hub=URL` を足します。
 

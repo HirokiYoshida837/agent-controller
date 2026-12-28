@@ -10,6 +10,8 @@ import com.intellij.openapi.wm.ToolWindowManager;
 import com.intellij.ui.tree.TreeVisitor;
 import com.intellij.util.ui.UIUtil;
 import com.intellij.util.ui.tree.TreeUtil;
+import java.util.Set;
+import java.util.TreeSet;
 import javax.swing.JTree;
 import javax.swing.Timer;
 
@@ -43,7 +45,8 @@ final class GroupSelector {
   private static void attempt(Object request, ToolWindow window, String groupId, int left) {
     if (latest != request || window.isDisposed()) return;
     if (left == 0) {
-      LOG.info("session group is not in the list: " + groupId);
+      JTree tree = findTree(window);
+      LOG.info(tree == null ? "session list is not found" : "session group is not in the list: " + groupId + ", rows: " + kindsOf(tree));
       return;
     }
     Runnable retry = () -> {
@@ -82,8 +85,14 @@ final class GroupSelector {
 
   private static JTree findTree(ToolWindow window) {
     for (JTree tree : UIUtil.findComponentsOfType(window.getComponent(), JTree.class))
-      if (tree.getClass().getSimpleName().equals(TREE) && tree.isShowing()) return tree;
+      if (isSessionTree(tree.getClass()) && tree.isShowing()) return tree;
     return null;
+  }
+
+  /** 実物は AgentSessionsTree を継承した無名クラスなので、親もたどる */
+  static boolean isSessionTree(Class<?> type) {
+    for (Class<?> c = type; c != null; c = c.getSuperclass()) if (c.getSimpleName().equals(TREE)) return true;
+    return false;
   }
 
   private static TreeVisitor visitor(String groupId) {
@@ -92,6 +101,13 @@ final class GroupSelector {
       if (groupId.equals(SessionRow.groupIdOf(row))) return TreeVisitor.Action.INTERRUPT;
       return hasGroups(row) ? TreeVisitor.Action.CONTINUE : TreeVisitor.Action.SKIP_CHILDREN;
     };
+  }
+
+  /** 見えている行の種類。会話の内容が入るので、題名は出さない */
+  private static Set<String> kindsOf(JTree tree) {
+    Set<String> kinds = new TreeSet<>();
+    for (int i = 0; i < tree.getRowCount(); i++) kinds.add(SessionRow.kindOf(TreeUtil.getLastUserObject(tree.getPathForRow(i))));
+    return kinds;
   }
 
   /** グループとセッションの下に、グループはない */
