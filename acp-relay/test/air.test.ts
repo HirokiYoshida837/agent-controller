@@ -11,7 +11,7 @@ import { receiveOpenRequests } from "../src/sources/open-requests.ts";
 
 const fake = join(import.meta.dirname, "fake-air-ide.ts");
 const item = (resource: string, agentSessionId: string | undefined, activity: string, group?: string) => ({
-  resource, title: "題名", _meta: { "x-air-ij": { agentSessionId, activity, group: group && { id: "g", name: group } } },
+  resource, title: "題名", _meta: { "x-air-ij": { agentSessionId, activity, group: group && { id: "g", name: group, assignedAt: 0 } } },
 });
 
 function setup(t: TestContext, first: string) {
@@ -48,7 +48,7 @@ test("中継しているセッションの、情報の変化だけを出す", { 
   assert.deepEqual(events.map(({ at, ...e }) => e), [
     { agent: "claude", sessionId: "s1", unread: true, title: "題名", group: null },
     { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: null },
-    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: "G" },
+    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: { id: "g", name: "G", assignedAt: "1970-01-01T00:00:00.000Z" } },
   ]);
   assert.deepEqual(errors, []);
 });

@@ -122,12 +122,13 @@ test("情報を状態とは別に受け取り、一覧に付けて流す", async
   const { url, post, list } = await start(t);
   const postInfo = async (body: unknown) =>
     (await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(body) })).status;
-  const info = { unread: true, title: "題名", group: null };
+  const group = { id: "g", name: "G", assignedAt: "2026-12-28T00:00:00.000Z" };
+  const info = { unread: true, title: "題名", group };
   const infoEvent = { agent: "claude", sessionId: "a", ...info, at: "2026-12-28T00:00:00.000Z" };
   await post(event("a", "done"));
   const s = await subscribe(url);
   await s.next();
-  for (const bad of [{ unread: "yes" }, { title: 1 }, { group: undefined }])
+  for (const bad of [{ unread: "yes" }, { title: 1 }, { group: undefined }, { group: "G" }, { group: { ...group, assignedAt: "x" } }])
     assert.equal(await postInfo({ ...infoEvent, ...bad }), 400);
   assert.equal(await postInfo({ ...infoEvent, secret: "x" }), 200);
   assert.deepEqual(await s.next(), ["info", infoEvent]);

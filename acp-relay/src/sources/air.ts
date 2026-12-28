@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
-import type { InfoEvent, SessionInfo } from "agent-controller-core";
+import type { InfoEvent, SessionGroup, SessionInfo } from "agent-controller-core";
 import type { AcpRecord, Exporter, ReportError } from "../pipeline/interfaces.ts";
 import type { Pipeline } from "../pipeline/pipeline.ts";
 
@@ -18,6 +18,11 @@ export type Command = { command: string; args: string[] };
 
 /** Airがacp-relayを起動したときだけ、鍵が環境変数で渡される。air-ideにはそのまま引き継がれる */
 export const startedByAir = (): boolean => Boolean(process.env.AIR_CLI_ACCESS && process.env.AIR_CLI_SOCKET);
+
+function toGroup(raw: any): SessionGroup | null {
+  if (typeof raw?.id !== "string" || typeof raw.name !== "string") return null;
+  return { id: raw.id, name: raw.name, assignedAt: new Date(raw.assignedAt ?? 0).toISOString() };
+}
 
 /**
  * JetBrains Airから、未読かどうか、タイトル、グループを受け取る。
@@ -153,7 +158,7 @@ export class AirSource implements Pipeline {
     const info: SessionInfo = {
       unread: air?.activity === "UNREAD",
       title: item.title ?? null,
-      group: air?.group?.name ?? null,
+      group: toGroup(air?.group),
     };
     const json = JSON.stringify(info);
     if (json === this.#sent.get(sessionId)) return;

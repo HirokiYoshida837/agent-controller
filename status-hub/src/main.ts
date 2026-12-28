@@ -25,7 +25,7 @@ const print = (e: { at: string; agent: string; sessionId: string }, text: string
   console.log(`${new Date(e.at).toLocaleTimeString()}  ${e.agent}  ${e.sessionId.slice(0, 8)}  ${text}`);
 const server = createHub(
   (e) => print(e, e.state),
-  (e) => print(e, [e.unread ? "未読" : "既読", e.title, e.group && `[${e.group}]`].filter(Boolean).join("  ")),
+  (e) => print(e, [e.unread ? "未読" : "既読", e.title, e.group && `[${e.group.name}]`].filter(Boolean).join("  ")),
   (r) => print({ ...r, at: new Date().toISOString() }, "開く頼み"),
 );
 server.on("error", (e) => fail(`起動できません: ${e.message}`, 1));

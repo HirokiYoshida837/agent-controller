@@ -1,4 +1,4 @@
-import type { SessionState, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, SessionState, StatusEvent } from "agent-controller-core";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
@@ -11,43 +11,81 @@ const event = (sessionId: string, state: SessionState): StatusEvent => ({
   agent: "claude", sessionId, cwd: null, state, at: "2026-12-28T00:00:00.000Z",
 });
 
-test("届いた順にパッドへ入れ、終わるまで位置を変えない", () => {
-  const pads = new Pads(3);
-  for (const id of ["a", "b", "c", "d"]) pads.update(event(id, "running"));
-  pads.update(event("d", "done")); // パッドが足りず、待っている
-  assert.deepEqual(pads.states(), ["running", "running", "running"]);
-  pads.update(event("b", "ended"));
-  assert.deepEqual(pads.states(), ["running", "done", "running"]);
-  pads.update(event("a", "ended"));
-  assert.deepEqual(pads.states(), [null, "done", "running"]);
+const info = (sessionId: string, group: string | null, order = 0, unread = false): InfoEvent => ({
+  agent: "claude", sessionId, unread, title: null, at: "2026-12-28T00:00:00.000Z",
+  group: group === null ? null : { id: group, name: `名前${group}`, assignedAt: new Date(order).toISOString() },
+});
+/** セッションを足す。order はグループに入れた順 */
+const add = (pads: Pads, id: string, state: SessionState, group: string | null, order = 0, unread = false) => {
+  pads.update(event(id, state));
+  pads.updateInfo(info(id, group, order, unread));
+};
+const opens = (pads: Pads) => [4, 5, 6, 7].map((pad) => {
+  const result = pads.press(pad);
+  return result && "open" in result ? result.open.sessionId : null;
 });
 
-test("一覧で作り直しても、残っているセッションの位置は変えない", () => {
-  const pads = new Pads(3);
-  for (const id of ["a", "b"]) pads.update(event(id, "running"));
-  pads.reset([event("c", "idle"), event("b", "done")]);
-  assert.deepEqual(pads.states(), ["idle", "done", null]);
-  assert.deepEqual([pads.sessionAt(1), pads.sessionAt(2)], [{ agent: "claude", sessionId: "b" }, null]);
+test("グループは作った順、セッションは入れた順に並べ、グループなしは最後にする", () => {
+  const pads = new Pads();
+  assert.deepEqual(pads.states(), Array(8).fill(null));
+  pads.update(event("x", "running")); // 情報がまだ届いていない
+  add(pads, "b2", "running", "B", 2);
+  add(pads, "a1", "running", "A", 1);
+  add(pads, "b1", "idle", "B", 1);
+  assert.deepEqual(pads.states(), ["running", "idle", "idle", null, "running", null, null, null]);
+  assert.deepEqual(opens(pads), ["a1", null, null, null]);
+  assert.deepEqual(pads.press(1), { selected: "名前B" });
+  assert.deepEqual(pads.states(), ["idle", "running", "idle", null, "idle", "running", null, null]);
+  assert.deepEqual(opens(pads), ["b1", "b2", null, null]);
+  assert.deepEqual(pads.press(2), { selected: "グループなし" });
+  assert.deepEqual(opens(pads), ["x", null, null, null]);
+  assert.equal(pads.press(3), null);
+
+  pads.update(event("x", "ended")); // 選んでいたグループがなくなれば、先頭に戻る
+  assert.deepEqual(opens(pads), ["a1", null, null, null]);
+});
+
+test("上段は、選んでいないグループの用事も知らせる", () => {
+  const pads = new Pads();
+  add(pads, "a", "running", "A");
+  add(pads, "b1", "done", "B", 1, true);
+  add(pads, "b2", "running", "B", 2);
+  const top = () => pads.states().slice(0, 2);
+  assert.deepEqual(top(), ["running", "done"]);
+  pads.update(event("b2", "error"));
+  assert.deepEqual(top(), ["running", "error"]);
+  pads.update(event("b2", "needs_input"));
+  assert.deepEqual(top(), ["running", "needs_input"]);
+  pads.update(event("b2", "running"));
+  pads.updateInfo(info("b1", "B", 1, false)); // 読んだ
+  assert.deepEqual(top(), ["running", "idle"]);
+});
+
+test("5つ以上あるグループは、もう一度押すと続きを見せる", () => {
+  const pads = new Pads();
+  for (let i = 0; i < 6; i++) add(pads, `s${i}`, "running", "A", i);
+  assert.deepEqual(opens(pads), ["s0", "s1", "s2", "s3"]);
+  pads.press(0);
+  assert.deepEqual(opens(pads), ["s4", "s5", null, null]);
+  pads.press(0);
+  assert.deepEqual(opens(pads), ["s0", "s1", "s2", "s3"]);
+  pads.press(0);
+  for (const id of ["s4", "s5"]) pads.update(event(id, "ended")); // 見ていたところがなくなる
+  assert.deepEqual(opens(pads), ["s0", "s1", "s2", "s3"]);
+});
+
+test("一覧で作り直しても、順番と選んだグループは変えない", () => {
+  const pads = new Pads();
+  add(pads, "x", "running", null);
+  add(pads, "y", "running", null);
+  add(pads, "a", "running", "A");
+  pads.press(1);
+  const { group } = info("a", "A");
+  pads.reset([event("z", "idle"), event("y", "done"), { ...event("a", "done"), info: { unread: false, title: null, group } }, event("x", "idle")]);
+  assert.deepEqual(opens(pads), ["x", "y", "z", null]);
+  assert.deepEqual(pads.states(), ["idle", "done", null, null, "idle", "done", "idle", null]); // a は既読、y は未読か不明
   pads.reset([]);
-  assert.deepEqual(pads.states(), [null, null, null]);
-});
-
-test("読み終えた done だけを idle として見せる", () => {
-  const pads = new Pads(1);
-  const info = (unread: boolean) => ({ agent: "claude", sessionId: "a", unread, title: null, group: null });
-  const at = "2026-12-28T00:00:00.000Z";
-  pads.update(event("a", "done"));
-  assert.deepEqual(pads.states(), ["done"]); // 未読か分からない
-  pads.updateInfo({ ...info(true), at });
-  assert.deepEqual(pads.states(), ["done"]);
-  pads.updateInfo({ ...info(false), at });
-  assert.deepEqual(pads.states(), ["idle"]);
-  pads.update(event("a", "needs_input"));
-  assert.deepEqual(pads.states(), ["needs_input"]);
-  pads.reset([{ ...event("a", "done"), info: info(false) }]);
-  assert.deepEqual(pads.states(), ["idle"]);
-  pads.reset([event("a", "done")]);
-  assert.deepEqual(pads.states(), ["done"]);
+  assert.deepEqual(pads.states(), Array(8).fill(null));
 });
 
 test("状態ごとに決まった光り方をする", () => {

@@ -2,11 +2,13 @@
 import { parseArgs } from "node:util";
 import { requestOpen, subscribe } from "./hub.ts";
 import { isLit } from "./lights.ts";
-import { Pads } from "./pads.ts";
-import { Ddj400, PAD_COUNT, Terminal, type Surface } from "./surface.ts";
+import { PAD_COUNT, Pads } from "./pads.ts";
+import { Ddj400, Terminal, type Surface } from "./surface.ts";
 
 const RECONNECT_MS = 2000;
 const FRAME_MS = 50;
+/** --test で、パッド1から順に見せるもの */
+const TEST_STATES = ["running", "needs_input", "done", "error", "idle"] as const;
 const USAGE = `usage: ddj-400 [--hub URL] [--terminal] [--test]
 
   --hub URL    status-hubのstream (既定: http://127.0.0.1:4700/status/stream)
@@ -48,31 +50,29 @@ const surface = openSurface(options.terminal);
 process.on("exit", () => surface.close());
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => process.exit());
 
-const pads = new Pads(PAD_COUNT);
-let connected = options.test;
+const pads = new Pads();
+let connected = false;
 setInterval(() => {
   const now = Date.now();
   try {
     // つながっていない間は、古い状態を見せないように消す
-    surface.show(pads.states().map((state) => connected && isLit(state, now)));
+    const states = options.test ? TEST_STATES : connected ? pads.states() : [];
+    surface.show(Array.from({ length: PAD_COUNT }, (_, pad) => isLit(states[pad] ?? null, now)));
   } catch (e) {
     fail((e as Error).message, 1);
   }
 }, FRAME_MS);
 
 surface.onPress((pad) => {
-  const session = pads.sessionAt(pad);
-  if (options.test) log(`パッド${pad + 1}が押されました`);
-  else if (session && connected)
-    requestOpen(options.hub, session).catch((e) => log(`開くよう頼めませんでした: ${(e as Error).message}`));
+  if (options.test) return log(`パッド${pad + 1}が押されました`);
+  const result = connected ? pads.press(pad) : null;
+  if (!result) return;
+  if ("selected" in result) log(`グループ: ${result.selected}`);
+  else requestOpen(options.hub, result.open).catch((e) => log(`開くよう頼めませんでした: ${(e as Error).message}`));
 });
 
 if (options.test) {
-  const states = ["running", "needs_input", "done", "error", "idle"] as const;
-  states.forEach((state, i) => {
-    pads.update({ agent: "test", sessionId: String(i), cwd: null, state, at: new Date().toISOString() });
-    log(`パッド${i + 1}: ${state}`);
-  });
+  TEST_STATES.forEach((state, i) => log(`パッド${i + 1}: ${state}`));
   log("Ctrl+Cで終わります");
 }
 

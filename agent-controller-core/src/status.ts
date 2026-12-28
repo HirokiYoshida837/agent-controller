@@ -25,14 +25,23 @@ export type StatusEvent = {
   at: string;
 };
 
+/** JetBrains Airのセッショングループ */
+export type SessionGroup = {
+  /** 文字の順に並べると、作った順になる */
+  id: string;
+  name: string;
+  /** セッションをグループに入れた時刻(ISO 8601)。Airの画面では、この順に並ぶ */
+  assignedAt: string;
+};
+
 /** ACPからは分からない、セッションの情報。JetBrains Airから起動されたときだけ分かる */
 export type SessionInfo = {
   /** 終わった結果を、まだ読んでいない */
   unread: boolean;
   /** 会話の内容が入ることがある */
   title: string | null;
-  /** 入っているセッショングループの名前 */
-  group: string | null;
+  /** 入っているセッショングループ */
+  group: SessionGroup | null;
 };
 
 /** 情報のどれかが変わるたびに、acp-relayがstatus-hubに1件送る。変わっていない項目も入れる */
