@@ -118,7 +118,7 @@ status-hubが動いていなくても中継には影響しませんが、終了�
 - acp-relayを通さないセッションの `agent` にも、`--agent` の名前が入ります。`airInfo` を有効にしたまま、Airに `--agent` の違うacp-relayを2つ以上登録すると、同じセッションが重なって届きます。
 - `air-ide` が使えなくても、中継と状態の送信は続けます。
 
-status-hubに届いた情報は、[IntelliJのプラグイン](../integrations/intellij-plugin/)がセッションを開くときにも使います。acp-relay自身は、Airの画面を操作しません。
+status-hubに届いた情報は、[IntelliJのプラグイン](../integrations/editors/intellij-plugin/)がセッションを開くときにも使います。acp-relay自身は、Airの画面を操作しません。
 
 ## 動作確認
 

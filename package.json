@@ -9,10 +9,10 @@
     "agent-controller-core",
     "acp-relay",
     "status-hub",
-    "integrations/ddj-400-connector"
+    "integrations/controllers/ddj-400-connector"
   ],
   "scripts": {
-    "test": "node --test \"*/test/*.test.ts\" \"integrations/*/test/*.test.ts\"",
+    "test": "node --test \"*/test/*.test.ts\" \"integrations/*/*/test/*.test.ts\"",
     "typecheck": "tsc"
   },
   "devDependencies": {
