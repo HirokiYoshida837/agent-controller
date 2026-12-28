@@ -1,6 +1,6 @@
-import type { InfoEvent, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, StatusEvent } from "agent-controller-core";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import { parseInfoEvent, parseStatusEvent } from "./parse.ts";
+import { parseInfoEvent, parseOpenRequest, parseStatusEvent } from "./parse.ts";
 import { StatusStore } from "./store.ts";
 import { StatusStream } from "./stream.ts";
 
@@ -39,12 +39,14 @@ async function readEvent<T>(req: IncomingMessage, parse: (text: string) => T): P
 /**
  * POST /status         状態を1件受け取る
  * POST /info           未読、タイトル、グループを1件受け取る
+ * POST /open           セッションを開く頼みを受け取り、acp-relayに流す
  * GET  /status         今の状態の一覧を返す
  * GET  /status/stream  今の状態の一覧と、その後の変化をSSEで流し続ける
  */
 export function createHub(
   onEvent: (event: StatusEvent) => void,
   onInfo: (event: InfoEvent) => void = () => {},
+  onOpen: (request: OpenRequest) => void = () => {},
 ): Server {
   const store = new StatusStore();
   const stream = new StatusStream();
@@ -76,6 +78,14 @@ export function createHub(
             onInfo(event);
           }
           reply(200, { ok: true });
+          break;
+        }
+        case "POST /open": {
+          const request = await readEvent(req, parseOpenRequest);
+          if (!store.has(request)) throw new HttpError(404, "そのセッションはありません");
+          stream.publishOpen(request);
+          onOpen(request);
+          reply(200, { ok: true }); // 流しただけで、開けたかどうかは分からない
           break;
         }
         default:

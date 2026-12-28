@@ -1,4 +1,4 @@
-import type { InfoEvent, SessionState, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SessionState, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 const keyOf = (e: { agent: string; sessionId: string }) => JSON.stringify([e.agent, e.sessionId]);
 
@@ -46,6 +46,14 @@ export class Pads {
       const state = this.#sessions.get(key)!;
       return state === "done" && this.#read.has(key) ? "idle" : state;
     });
+  }
+
+  /** そのパッドに出しているセッション。空きは null */
+  sessionAt(pad: number): OpenRequest | null {
+    const key = this.#slots[pad] ?? null;
+    if (key === null) return null;
+    const [agent, sessionId] = JSON.parse(key);
+    return { agent, sessionId };
   }
 
   #assign(): void {

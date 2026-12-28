@@ -10,6 +10,7 @@ const run = promisify(execFile);
 const GATHER_MS = 300;
 const RESTART_MS = 5000;
 const LIST_TIMEOUT_MS = 5000;
+const OPEN_TIMEOUT_MS = 10_000;
 /** air-ideが、IDEに断られたときの終了コード。繰り返しても通らない */
 const REFUSED = 3;
 
@@ -65,6 +66,21 @@ export class AirSource implements Pipeline {
       if (typeof id !== "string" || this.#sessionIds.has(id)) continue;
       this.#sessionIds.add(id);
       this.#requestRefresh();
+    }
+  }
+
+  /**
+   * このacp-relayが中継しているセッションなら、Airの画面で開く。
+   * Airでフォルダとして追加しただけのプロジェクトのものは、air-ideが成功と返しても開かないことがある。
+   */
+  async open(sessionId: string): Promise<void> {
+    const resource = [...this.#known].findLast(([, id]) => id === sessionId)?.[0];
+    if (this.#stopped || resource === undefined || !this.#sessionIds.has(sessionId)) return;
+    try {
+      const { command, args } = this.#airIde;
+      await run(command, [...args, "session", "open", resource], { timeout: OPEN_TIMEOUT_MS, windowsHide: true });
+    } catch (e) {
+      if (!this.#stopped) this.#report(e as Error);
     }
   }
 

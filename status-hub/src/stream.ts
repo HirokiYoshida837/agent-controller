@@ -1,4 +1,4 @@
-import type { InfoEvent, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
 import type { ServerResponse } from "node:http";
 
 const PING_MS = 15_000;
@@ -26,6 +26,10 @@ export class StatusStream {
 
   publishInfo(event: InfoEvent): void {
     this.#broadcast(frame("info", event));
+  }
+
+  publishOpen(request: OpenRequest): void {
+    this.#broadcast(frame("open", request));
   }
 
   close(): void {

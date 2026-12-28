@@ -41,6 +41,9 @@ export type InfoEvent = { agent: string; sessionId: string } & SessionInfo & {
     at: string;
   };
 
+/** セッションをエディタで開く頼み。status-hubが受け取り、acp-relayに流す */
+export type OpenRequest = { agent: string; sessionId: string };
+
 /**
  * status-hubが返す、今の状態の一覧。セッションごとに、最後に届いたものが入る。
  * info は、1度も届いていなければ付かない

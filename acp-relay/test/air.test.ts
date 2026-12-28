@@ -1,10 +1,13 @@
-import type { InfoEvent } from "agent-controller-core";
+import type { InfoEvent, OpenRequest } from "agent-controller-core";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { createHub } from "../../status-hub/src/server.ts";
 import { AirSource } from "../src/sources/air.ts";
+import { receiveOpenRequests } from "../src/sources/open-requests.ts";
 
 const fake = join(import.meta.dirname, "fake-air-ide.ts");
 const item = (resource: string, agentSessionId: string | undefined, activity: string, group?: string) => ({
@@ -28,7 +31,7 @@ function setup(t: TestContext, first: string) {
     while (!done()) await new Promise((r) => setTimeout(r, 10));
   };
   const open = (sessionId: string) => source.accept({ at: "", from: "agent", message: { id: 1, result: { sessionId } } });
-  return { save, events, errors, until, open };
+  return { path, source, save, events, errors, until, open };
 }
 
 test("中継しているセッションの、情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
@@ -48,6 +51,44 @@ test("中継しているセッションの、情報の変化だけを出す", { 
     { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: "G" },
   ]);
   assert.deepEqual(errors, []);
+});
+
+test("中継しているセッションだけを、Airでのidで開く", { timeout: 15_000 }, async (t) => {
+  const { path, source, save, events, errors, until, open } = setup(t, '{"items":[]}');
+  save(item("a", "s1", "READY"), item("b", "s2", "READY"));
+  open("s1");
+  await until(() => events.length === 1);
+  await source.open("s2");
+  await source.open("知らないもの");
+  assert.equal(existsSync(`${path}.opened`), false);
+  await source.open("s1");
+  assert.equal(readFileSync(`${path}.opened`, "utf8"), "a");
+  assert.deepEqual(errors, []);
+});
+
+test("status-hubが止まっていても、つながった後の頼みを受け取る", { timeout: 15_000 }, async (t) => {
+  const hub = createHub(() => {});
+  const listen = (port: number) => new Promise<void>((r) => hub.listen(port, "127.0.0.1", r));
+  await listen(0);
+  const { port } = hub.address() as AddressInfo;
+  await new Promise((r) => hub.close(r));
+  const url = `http://127.0.0.1:${port}`;
+  const got: OpenRequest[] = [];
+  const stop = new AbortController();
+  const receiving = receiveOpenRequests(`${url}/status/stream`, (r) => got.push(r), stop.signal);
+  const late = createHub(() => {});
+  await new Promise<void>((r) => late.listen(port, "127.0.0.1", r));
+  t.after(() => late.close());
+  const post = (path: string, body: object) => fetch(url + path, { method: "POST", body: JSON.stringify(body) });
+  const session = { agent: "claude", sessionId: "s1" };
+  await post("/status", { ...session, cwd: null, state: "done", at: "2026-12-28T00:00:00.000Z" });
+  while (got.length === 0) {
+    await post("/open", session); // つながるまでに流れたものは届かない
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.deepEqual(got[0], session);
+  stop.abort();
+  await receiving;
 });
 
 test("IDEに断られたら、1度だけ知らせてやめる", { timeout: 15_000 }, async (t) => {

@@ -1,4 +1,4 @@
-import type { InfoEvent, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 /** status-hubは15秒ごとにpingを送る。これだけ何も届かなければ切れたとみなす */
 const SILENCE_MS = 40_000;
@@ -31,6 +31,17 @@ export async function* subscribe(url: string): AsyncGenerator<HubMessage> {
     clearTimeout(timer);
     abort.abort();
   }
+}
+
+/** セッションをエディタで開くよう、status-hubに頼む。開けたかどうかは分からない */
+export async function requestOpen(streamUrl: string, request: OpenRequest): Promise<void> {
+  const response = await fetch(new URL("../open", streamUrl), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(2000),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
 }
 
 /** pingや知らないイベントは null */

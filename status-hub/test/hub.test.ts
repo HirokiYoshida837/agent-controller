@@ -158,3 +158,17 @@ test("送り直された同じものや、前より古いものは流さない",
   assert.equal((await list())[0]!.info!.unread, true);
   s.leave();
 });
+
+test("開く頼みを、つないだ全員に流す。知らないセッションは断る", async (t) => {
+  const { url, post, list } = await start(t);
+  await post(event("a", "done"));
+  const s = await subscribe(url);
+  await s.next();
+  const open = async (body: object) => (await fetch(new URL("open", url), { method: "POST", body: JSON.stringify(body) })).status;
+  assert.equal(await open({ agent: "claude" }), 400);
+  assert.equal(await open({ agent: "claude", sessionId: "b" }), 404);
+  assert.equal(await open({ agent: "claude", sessionId: "a", secret: "x" }), 200);
+  assert.deepEqual(await s.next(), ["open", { agent: "claude", sessionId: "a" }]);
+  assert.deepEqual(await list(), [event("a", "done")]);
+  s.leave();
+});

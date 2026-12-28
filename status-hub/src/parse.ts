@@ -1,4 +1,4 @@
-import type { InfoEvent, SessionState, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SessionState, StatusEvent } from "agent-controller-core";
 
 // SessionState に種類が増えたとき、ここに足し忘れると型チェックで分かる
 const STATES: Record<SessionState, true> = {
@@ -23,9 +23,18 @@ export function parseInfoEvent(text: string): InfoEvent {
   return { agent, sessionId, unread, title, group, at };
 }
 
-function parseCommon({ agent, sessionId, at }: Record<string, unknown>) {
+export function parseOpenRequest(text: string): OpenRequest {
+  return parseSession(Object(JSON.parse(text)));
+}
+
+function parseSession({ agent, sessionId }: Record<string, unknown>) {
   if (typeof agent !== "string" || !agent) throw new Error("agent がありません");
   if (typeof sessionId !== "string" || !sessionId) throw new Error("sessionId がありません");
+  return { agent, sessionId };
+}
+
+function parseCommon({ at, ...rest }: Record<string, unknown>) {
+  const { agent, sessionId } = parseSession(rest);
   if (typeof at !== "string" || Number.isNaN(Date.parse(at))) throw new Error("at が時刻ではありません");
   return { agent, sessionId, at };
 }

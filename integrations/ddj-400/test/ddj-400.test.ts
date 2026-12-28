@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { createHub } from "../../../status-hub/src/server.ts";
-import { subscribe } from "../src/hub.ts";
+import { requestOpen, subscribe } from "../src/hub.ts";
 import { isLit } from "../src/lights.ts";
 import { Pads } from "../src/pads.ts";
 
@@ -27,6 +27,7 @@ test("一覧で作り直しても、残っているセッションの位置は�
   for (const id of ["a", "b"]) pads.update(event(id, "running"));
   pads.reset([event("c", "idle"), event("b", "done")]);
   assert.deepEqual(pads.states(), ["idle", "done", null]);
+  assert.deepEqual([pads.sessionAt(1), pads.sessionAt(2)], [{ agent: "claude", sessionId: "b" }, null]);
   pads.reset([]);
   assert.deepEqual(pads.states(), [null, null, null]);
 });
@@ -60,7 +61,8 @@ test("状態ごとに決まった光り方をする", () => {
 });
 
 test("status-hubの一覧と変化を順に受け取り、hubが止まると終わる", async () => {
-  const hub = createHub(() => {});
+  const opened: string[] = [];
+  const hub = createHub(() => {}, () => {}, (r) => opened.push(r.sessionId));
   await new Promise<void>((r) => hub.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(hub.address() as AddressInfo).port}/status`;
   const post = (e: StatusEvent) => fetch(url, { method: "POST", body: JSON.stringify(e) });
@@ -74,6 +76,8 @@ test("status-hubの一覧と変化を順に受け取り、hubが止まると終�
   const info = { agent: "claude", sessionId: "a", unread: false, title: "題名", group: null, at: long.at };
   await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(info) });
   assert.deepEqual((await messages.next()).value, { type: "info", data: info });
+  await requestOpen(`${url}/stream`, { agent: "claude", sessionId: "a" });
+  assert.deepEqual(opened, ["a"]);
   hub.close();
   assert.equal((await messages.next()).done, true);
   await assert.rejects(subscribe(`${url}/stream`).next());

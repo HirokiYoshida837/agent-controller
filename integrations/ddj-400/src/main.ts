@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { subscribe } from "./hub.ts";
+import { requestOpen, subscribe } from "./hub.ts";
 import { isLit } from "./lights.ts";
 import { Pads } from "./pads.ts";
 import { Ddj400, PAD_COUNT, Terminal, type Surface } from "./surface.ts";
@@ -59,6 +59,13 @@ setInterval(() => {
     fail((e as Error).message, 1);
   }
 }, FRAME_MS);
+
+surface.onPress((pad) => {
+  const session = pads.sessionAt(pad);
+  if (options.test) log(`パッド${pad + 1}が押されました`);
+  else if (session && connected)
+    requestOpen(options.hub, session).catch((e) => log(`開くよう頼めませんでした: ${(e as Error).message}`));
+});
 
 if (options.test) {
   const states = ["running", "needs_input", "done", "error", "idle"] as const;

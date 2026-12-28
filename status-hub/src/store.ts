@@ -1,7 +1,7 @@
 import type { InfoEvent, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 type Event = { agent: string; sessionId: string; at: string };
-const keyOf = (e: Event) => JSON.stringify([e.agent, e.sessionId]);
+const keyOf = (e: { agent: string; sessionId: string }) => JSON.stringify([e.agent, e.sessionId]);
 
 /** acp-relayは同じものを定期的に送り直す。前と同じか、前より古ければ false */
 const isNews = (event: Event, last: Event | undefined) =>
@@ -30,6 +30,10 @@ export class StatusStore {
     if (!isNews(event, this.#info.get(key))) return false;
     this.#info.set(key, event);
     return true;
+  }
+
+  has(session: { agent: string; sessionId: string }): boolean {
+    return this.#sessions.has(keyOf(session));
   }
 
   snapshot(): StatusSnapshot {
