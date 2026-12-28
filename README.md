@@ -9,8 +9,8 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 | [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継、要約の記録、状態の判定と送信まで実装済み |
 | [status-hub](status-hub/) | 複数のacp-relayから状態を集め、今の一覧と変化を提供する | 状態の受け取り、一覧、変化の配信まで実装済み |
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
-| [integrations/ddj-400-connector](integrations/ddj-400-connector/) | status-hubから状態を受け取り、DDJ-400のパッドを光らせる。押すとセッションを開く | 第一世代の試作 |
-| [integrations/intellij-plugin](integrations/intellij-plugin/) | status-hubから頼みを受け取り、IntelliJでAirのグループを選び、セッションを開く | 第一世代の試作 |
+| [integrations/controllers/ddj-400-connector](integrations/controllers/ddj-400-connector/) | status-hubから状態を受け取り、DDJ-400のパッドを光らせる。押すとセッションを開く | 第一世代の試作 |
+| [integrations/editors/intellij-plugin](integrations/editors/intellij-plugin/) | status-hubから頼みを受け取り、IntelliJでAirのグループを選び、セッションを開く | 第一世代の試作 |
 | [tools](tools/) | acp-relay経由で指示を送るなど、手元で使うスクリプト | `ask` を実装済み |
 
 ## 全体像
@@ -32,7 +32,7 @@ ACPのProxy Chainsは、まだドラフトのため使いません(2026年12月�
 
 ## 開発
 
-TypeScriptで書き、Node.js 24以降でビルドせずに実行します。[integrations/intellij-plugin](integrations/intellij-plugin/) だけはJavaで書き、Gradleでビルドします。
+TypeScriptで書き、Node.js 24以降でビルドせずに実行します。[integrations/editors/intellij-plugin](integrations/editors/intellij-plugin/) だけはJavaで書き、Gradleでビルドします。
 
 ```
 npm install

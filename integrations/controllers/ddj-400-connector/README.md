@@ -1,6 +1,6 @@
 # ddj-400-connector
 
-[status-hub](../../status-hub/) から状態を受け取ってDDJ-400のパッドを光らせ、押されたパッドのセッションを開く常駐プログラムです。
+[status-hub](../../../status-hub/) から状態を受け取ってDDJ-400のパッドを光らせ、押されたパッドのセッションを開く常駐プログラムです。
 
 第一世代の試作です。操作は、パッドを押して、グループを選ぶこととセッションを開くことだけです。うまくいけば、ボタンも含めて第二世代として作り直します。
 
@@ -12,7 +12,7 @@
 
    ```bash
    node status-hub/src/main.ts
-   node integrations/ddj-400-connector/src/main.ts
+   node integrations/controllers/ddj-400-connector/src/main.ts
    ```
 
 Ctrl+Cで終わり、パッドを消します。
@@ -62,19 +62,19 @@ Ctrl+Cで終わり、パッドを消します。
 
 下段の光っているパッドを押すと、そのセッションをJetBrains Airで開きます。空いているパッドを押しても何も起きません。
 
-- [IntelliJのプラグイン](../intellij-plugin/)と、acp-relayの設定の `airInfo` が必要です。
+- [IntelliJのプラグイン](../../editors/intellij-plugin/)と、acp-relayの設定の `airInfo` が必要です。
 - 「Agent Sessions」の一覧に行があるものだけが開きます。
 
 ## グループを選ぶ
 
-上段のパッドを押すと、IntelliJの「Agent Sessions」の一覧でも、そのグループの行を選びます。[IntelliJのプラグイン](../intellij-plugin/) が必要です。入れていなければ、下段が切り替わるだけです。「グループなし」は一覧に行がないので、何も選びません。
+上段のパッドを押すと、IntelliJの「Agent Sessions」の一覧でも、そのグループの行を選びます。[IntelliJのプラグイン](../../editors/intellij-plugin/) が必要です。入れていなければ、下段が切り替わるだけです。「グループなし」は一覧に行がないので、何も選びません。
 
 ## 動作確認
 
 `--test` を付けると、status-hubなしですべての光り方を試せます。パッド1から順に `running`、`needs_input`、`done`、`error`、`idle` です。
 
 ```bash
-node integrations/ddj-400-connector/src/main.ts --test
+node integrations/controllers/ddj-400-connector/src/main.ts --test
 ```
 
 光らないときは、左デッキがHOT CUEモードかを確かめ、パッドを1度押してから試し直してください。
@@ -82,7 +82,7 @@ node integrations/ddj-400-connector/src/main.ts --test
 `--terminal` を付けると、DDJ-400の代わりに文字で表示します。キーの1〜8が、パッドを押す代わりになります。`--test` と一緒にも使えます。
 
 ```bash
-node integrations/ddj-400-connector/src/main.ts --terminal
+node integrations/controllers/ddj-400-connector/src/main.ts --terminal
 ```
 
 status-hubを通して試すときは、`--test` を付けずに起動し、別のターミナルから状態を送ります。`state` を変えると光り方が変わります。

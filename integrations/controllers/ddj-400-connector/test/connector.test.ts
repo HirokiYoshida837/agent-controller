@@ -2,7 +2,7 @@ import type { InfoEvent, SessionState, StatusEvent } from "agent-controller-core
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import { createHub } from "../../../status-hub/src/server.ts";
+import { createHub } from "../../../../status-hub/src/server.ts";
 import { requestOpen, requestSelectGroup, subscribe } from "../src/hub.ts";
 import { isLit } from "../src/lights.ts";
 import { Pads } from "../src/pads.ts";
