@@ -13,11 +13,14 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 /** グループの中に1つでもあれば知らせる状態。先に書いたものを優先する */
 const ATTENTION: SessionState[] = ["needs_input", "error", "done"];
 
+const QUIET = new Set<SessionState>(["idle", "unknown"]);
+
 /**
  * どのグループとセッションをどのパッドに出すかを決める。
  *
  * JetBrains Airの一覧と同じ並びにする。グループは作った順、その中のセッションはグループに入れた順で、
  * どちらもセッションが動いても入れ替わらない。グループに入っていないものは、最後にまとめる。
+ * ただし過去のものがすべて届くので、作業中か、用事のあるものだけにする。
  */
 export class Pads {
   /** 届いた順に並ぶ */
@@ -97,7 +100,7 @@ export class Pads {
     for (const [key, session] of this.#sessions) {
       const group = this.#info.get(key)?.group;
       if (!group) {
-        ungrouped.push(session);
+        if (!QUIET.has(this.#shown(session))) ungrouped.push(session);
         continue;
       }
       const found = groups.get(group.id);

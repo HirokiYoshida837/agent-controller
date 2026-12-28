@@ -1,4 +1,4 @@
-import type { OpenRequest } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, StatusEvent } from "agent-controller-core";
 import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FileExporter } from "./exporters/file.ts";
@@ -44,7 +44,11 @@ export function createPipelines(config: Config, agentName: string, complain: (te
   if (statusHub && airInfo && startedByAir()) {
     const report = reporter("airInfo");
     const url = new URL("info", statusHub).href; // …/status の隣の …/info
-    const air = new AirSource(agentName, new ResendExporter(new HttpExporter(url, report)), report);
+    const exporters = {
+      info: new ResendExporter<InfoEvent>(new HttpExporter(url, report)),
+      status: new ResendExporter<StatusEvent>(new HttpExporter(statusHub, report)),
+    };
+    const air = new AirSource(agentName, exporters, report);
     pipelines.push(air);
 
     const stop = new AbortController();

@@ -1,7 +1,7 @@
 import type { Exporter, ReportError } from "../pipeline/interfaces.ts";
 
 const TIMEOUT_MS = 2000;
-const MAX_WAITING = 100;
+const MAX_WAITING = 1000;
 
 /** 1件ずつ、届いた順にJSONでPOSTする。送れなかったものは再送せずに捨てる */
 export class HttpExporter implements Exporter<object> {

@@ -81,9 +81,10 @@ test("一覧で作り直しても、順番と選んだグループは変えな�
   add(pads, "a", "running", "A");
   pads.press(1);
   const { group } = info("a", "A");
-  pads.reset([event("z", "idle"), event("y", "done"), { ...event("a", "done"), info: { unread: false, title: null, group } }, event("x", "idle")]);
-  assert.deepEqual(opens(pads), ["x", "y", "z", null]);
-  assert.deepEqual(pads.states(), ["idle", "done", null, null, "idle", "done", "idle", null]); // a は既読、y は未読か不明
+  pads.reset([event("z", "running"), event("y", "done"), { ...event("a", "done"), info: { unread: false, title: null, group } }, event("x", "idle")]);
+  // a は既読、y は未読か不明。グループなしの idle は出さない
+  assert.deepEqual(opens(pads), ["y", "z", null, null]);
+  assert.deepEqual(pads.states(), ["idle", "done", null, null, "done", "running", null, null]);
   pads.reset([]);
   assert.deepEqual(pads.states(), Array(8).fill(null));
 });
