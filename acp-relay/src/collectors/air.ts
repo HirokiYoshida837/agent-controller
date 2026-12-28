@@ -59,7 +59,7 @@ const CLOSING = new Set(["session/close", "session/delete"]);
  * 中継しているセッションの状態は、ACPのほうが速くて細かいので、ここからは出さない。
  * 中継したメッセージは、それを見分けるためだけに使う。
  */
-export class AirSource implements Pipeline {
+export class AirCollector implements Pipeline {
   #agent: string;
   #exporters: AirExporters;
   #report: ReportError;

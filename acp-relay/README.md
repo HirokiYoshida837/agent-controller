@@ -111,7 +111,7 @@ status-hubが動いていなくても中継には影響しませんが、終了�
 }
 ```
 
-これらはACPのメッセージだけでは分からないので、Airの `air-ide` コマンドから受け取ります。`air-ide session list --watch` を起動したままにして変化の合図にし、合図が来るたびに `air-ide session list --json` で確かめます。処理は [air.ts](src/sources/air.ts) にあります。
+これらはACPのメッセージだけでは分からないので、Airの `air-ide` コマンドから受け取ります。`air-ide session list --watch` を起動したままにして変化の合図にし、合図が来るたびに `air-ide session list --json` で確かめます。処理は [air.ts](src/collectors/air.ts) にあります。
 
 - Airから起動されたときだけ動きます。それ以外では何もしません。
 - **タイトルには会話の内容が入ることがあります。**
@@ -191,7 +191,7 @@ src/
 │   └── pipeline.ts    processorとexporterをつなぎ、失敗を中に閉じ込める
 ├── processors/        Processorの実装
 ├── exporters/         Exporterの実装
-└── sources/           ACP以外から受け取るもの(Airの情報)
+└── collectors/        ACPのメッセージ以外から情報を集めるもの(Airの情報)
 ```
 
 出力を増やすときは、次のようにします。
@@ -214,4 +214,4 @@ src/
 - Codexで使うアダプター
 - テレメトリーで取る項目
 - 古いログファイルを消す方法
-- Airの情報を受け取るかどうかを、起動オプションで指定する方法。今は、Airが渡す環境変数の有無([air.ts](src/sources/air.ts) の `startedByAir`)と、設定の `airInfo` で決めている。環境から推測するのをやめ、Airに登録する起動コマンドで明示したい
+- Airの情報を受け取るかどうかを、起動オプションで指定する方法。今は、Airが渡す環境変数の有無([air.ts](src/collectors/air.ts) の `startedByAir`)と、設定の `airInfo` で決めている。環境から推測するのをやめ、Airに登録する起動コマンドで明示したい

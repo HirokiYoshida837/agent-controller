@@ -8,7 +8,7 @@ import type { ReportError } from "./pipeline/interfaces.ts";
 import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
 import { StatusProcessor } from "./processors/status.ts";
 import { SummaryProcessor } from "./processors/summary.ts";
-import { AirSource, startedByAir } from "./sources/air.ts";
+import { AirCollector, startedByAir } from "./collectors/air.ts";
 
 /** 使うpipelineの一覧。processorやexporterを増やしたら、ここで組み合わせる */
 export function createPipelines(config: Config, agentName: string, complain: (text: string) => void): Pipeline[] {
@@ -47,7 +47,7 @@ export function createPipelines(config: Config, agentName: string, complain: (te
       info: new ResendExporter<InfoEvent>(new HttpExporter(url, report)),
       status: new ResendExporter<StatusEvent>(new HttpExporter(statusHub, report)),
     };
-    pipelines.push(new AirSource(agentName, exporters, report));
+    pipelines.push(new AirCollector(agentName, exporters, report));
   }
   return pipelines;
 }
