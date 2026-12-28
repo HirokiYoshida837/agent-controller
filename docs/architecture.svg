@@ -18,9 +18,6 @@
     .both { marker-start: url(#acp); }
     .state { stroke: #2563eb; marker-end: url(#state); }
     .ops { stroke: #d9480f; marker-end: url(#ops); }
-    .num { font-size: 13px; font-weight: 700; fill: #ffffff; }
-    .n-state { fill: #2563eb; }
-    .n-ops { fill: #d9480f; }
     .t-state { fill: #1d4ed8; }
     .t-ops { fill: #c2410c; }
   </style>
@@ -34,13 +31,13 @@
   <text x="40" y="50" class="h1">agent-controllerの構成</text>
 
   <!-- IntelliJ IDEA -->
-  <rect x="40" y="110" width="310" height="580" rx="14" class="area"/>
+  <rect x="40" y="110" width="310" height="560" rx="14" class="area"/>
   <text x="60" y="142" class="name">IntelliJ IDEA</text>
   <rect x="60" y="170" width="270" height="210" rx="10" class="ext"/>
   <text x="195" y="222" class="name mid">JetBrains Air</text>
   <text x="195" y="250" class="note mid">エージェントとの会話の画面と</text>
   <text x="195" y="270" class="note mid">「Agent Sessions」の一覧</text>
-  <rect x="60" y="510" width="270" height="160" rx="10" class="own"/>
+  <rect x="60" y="510" width="270" height="130" rx="10" class="own"/>
   <text x="195" y="556" class="name mid">intellij-plugin</text>
   <text x="195" y="584" class="note mid">グループを選び、セッションを開く</text>
 
@@ -52,7 +49,7 @@
   <text x="670" y="250" class="note mid">会話を変えずに中継し、</text>
   <text x="670" y="270" class="note mid">コピーから状態を判定する</text>
   <text x="670" y="302" class="note mid">Airから未読などを読む</text>
-  <rect x="540" y="510" width="260" height="160" rx="10" class="own"/>
+  <rect x="540" y="510" width="260" height="130" rx="10" class="own"/>
   <text x="670" y="552" class="name mid">status-hub</text>
   <text x="670" y="580" class="note mid">状態を集め、変化と頼みを配る</text>
   <text x="670" y="606" class="code mid">127.0.0.1:4700</text>
@@ -63,80 +60,63 @@
   <text x="1070" y="244" class="note mid">Claude Codeなど</text>
   <rect x="960" y="320" width="220" height="60" rx="10" class="ext"/>
   <text x="1070" y="355" class="note mid">ログファイル</text>
-  <rect x="960" y="510" width="220" height="160" rx="10" class="own"/>
+  <rect x="960" y="510" width="220" height="130" rx="10" class="own"/>
   <text x="1070" y="552" class="name mid">ddj-400</text>
   <text x="1070" y="580" class="note mid">状態を光に、</text>
   <text x="1070" y="600" class="note mid">パッドを頼みに変える</text>
-  <rect x="960" y="750" width="220" height="80" rx="10" class="ext"/>
-  <text x="1070" y="786" class="name mid">DDJ-400</text>
-  <text x="1070" y="810" class="note mid">上段：グループ　下段：セッション</text>
+  <rect x="960" y="740" width="220" height="80" rx="10" class="ext"/>
+  <text x="1070" y="776" class="name mid">DDJ-400</text>
+  <text x="1070" y="800" class="note mid">上段：グループ　下段：セッション</text>
 
   <!-- 会話 -->
-  <path d="M670 128V168" class="line acp both"/>
+  <path d="M670 126V168" class="line acp both"/>
   <text x="684" y="153" class="code">ACP</text>
-  <path d="M332 215H538" class="line acp both"/>
-  <text x="435" y="205" class="label mid">会話</text>
-  <text x="435" y="233" class="code mid">ACP</text>
-  <path d="M802 215H958" class="line acp both"/>
-  <text x="880" y="205" class="label mid">会話</text>
-  <text x="880" y="233" class="code mid">ACP</text>
+  <path d="M332 205H538" class="line acp both"/>
+  <text x="445" y="195" class="label mid">会話</text>
+  <text x="445" y="223" class="code mid">ACP</text>
+  <path d="M802 225H958" class="line acp both"/>
+  <text x="880" y="215" class="label mid">会話</text>
+  <text x="880" y="243" class="code mid">ACP</text>
   <path d="M802 350H958" class="line acp"/>
   <text x="880" y="340" class="label mid">要約</text>
 
   <!-- 状態 -->
-  <path d="M332 320H538" class="line state"/>
-  <circle cx="435" cy="320" r="11" class="n-state"/>
-  <text x="435" y="324.5" class="num mid">1</text>
-  <text x="435" y="301" class="label mid t-state">未読・題名・グループ</text>
-  <text x="435" y="347" class="code mid">air-ide session list</text>
+  <path d="M332 315H538" class="line state"/>
+  <text x="445" y="305" class="label mid t-state">未読・題名・グループ</text>
+  <text x="445" y="333" class="code mid">air-ide session list</text>
   <path d="M670 382V508" class="line state"/>
-  <circle cx="670" cy="445" r="11" class="n-state"/>
-  <text x="670" y="449.5" class="num mid">2</text>
-  <text x="690" y="442" class="label t-state">状態と情報</text>
-  <text x="690" y="460" class="code">POST /status, /info</text>
-  <path d="M802 540H958" class="line state"/>
-  <circle cx="880" cy="540" r="11" class="n-state"/>
-  <text x="880" y="544.5" class="num mid">3</text>
-  <text x="880" y="521" class="label mid t-state">状態と情報</text>
-  <text x="880" y="567" class="code mid">SSE</text>
-  <path d="M1030 672V748" class="line state"/>
-  <circle cx="1030" cy="710" r="11" class="n-state"/>
-  <text x="1030" y="714.5" class="num mid">4</text>
-  <text x="1010" y="707" class="label end t-state">光らせる</text>
-  <text x="1010" y="725" class="code end">MIDI</text>
+  <text x="658" y="440" class="label end t-state">状態と情報</text>
+  <text x="658" y="459" class="code end">POST /status, /info</text>
+  <path d="M802 545H958" class="line state"/>
+  <text x="880" y="535" class="label mid t-state">状態と情報</text>
+  <text x="880" y="563" class="code mid">SSE</text>
+  <path d="M1030 642V738" class="line state"/>
+  <text x="1018" y="687" class="label end t-state">光らせる</text>
+  <text x="1018" y="706" class="code end">MIDI</text>
 
   <!-- 操作 -->
-  <path d="M1110 748V672" class="line ops"/>
-  <circle cx="1110" cy="710" r="11" class="n-ops"/>
-  <text x="1110" y="714.5" class="num mid">1</text>
-  <text x="1130" y="707" class="label t-ops">押す</text>
-  <text x="1130" y="725" class="code">MIDI</text>
-  <path d="M958 622H802" class="line ops"/>
-  <circle cx="880" cy="622" r="11" class="n-ops"/>
-  <text x="880" y="626.5" class="num mid">2</text>
-  <text x="880" y="603" class="label mid t-ops">頼み</text>
-  <text x="880" y="649" class="code mid">POST /open,</text>
-  <text x="880" y="664" class="code mid">/select-group</text>
+  <path d="M1110 738V642" class="line ops"/>
+  <text x="1122" y="687" class="label t-ops">押す</text>
+  <text x="1122" y="706" class="code">MIDI</text>
+  <path d="M958 605H802" class="line ops"/>
+  <text x="880" y="595" class="label mid t-ops">頼み</text>
+  <text x="880" y="623" class="code mid">POST /open,</text>
+  <text x="880" y="638" class="code mid">/select-group</text>
   <path d="M538 575H332" class="line ops"/>
-  <circle cx="435" cy="575" r="11" class="n-ops"/>
-  <text x="435" y="579.5" class="num mid">3</text>
-  <text x="435" y="556" class="label mid t-ops">頼み</text>
-  <text x="435" y="602" class="code mid">SSE open, select-group</text>
+  <text x="445" y="565" class="label mid t-ops">頼み</text>
+  <text x="445" y="593" class="code mid">SSE open, select-group</text>
   <path d="M195 508V382" class="line ops"/>
-  <circle cx="195" cy="445" r="11" class="n-ops"/>
-  <text x="195" y="449.5" class="num mid">4</text>
-  <text x="215" y="442" class="label t-ops">選ぶ・開く</text>
-  <text x="215" y="460" class="code">一覧の行とEnter</text>
+  <text x="207" y="450" class="label t-ops">一覧を操作</text>
 
   <!-- 凡例 -->
-  <path d="M60 750H110" class="line acp both"/>
-  <text x="124" y="755" class="note">会話と記録</text>
-  <path d="M60 780H110" class="line state"/>
-  <text x="124" y="785" class="note">状態の流れ（1〜4の順にパッドが光る）</text>
-  <path d="M60 810H110" class="line ops"/>
-  <text x="124" y="815" class="note">操作の流れ（1〜4の順にIntelliJが動く）</text>
-  <rect x="440" y="739" width="34" height="22" rx="5" class="own"/>
-  <text x="486" y="755" class="note">このリポジトリで作っているもの</text>
-  <rect x="440" y="769" width="34" height="22" rx="5" class="ext"/>
-  <text x="486" y="785" class="note">それ以外</text>
+  <path d="M60 740H110" class="line acp both"/>
+  <text x="124" y="745" class="note">会話と記録</text>
+  <path d="M60 770H110" class="line state"/>
+  <text x="124" y="775" class="note">状態の流れ（パッドが光るまで）</text>
+  <path d="M60 800H110" class="line ops"/>
+  <text x="124" y="805" class="note">操作の流れ（パッドを押してから）</text>
+  <rect x="400" y="729" width="34" height="22" rx="5" class="own"/>
+  <text x="446" y="745" class="note">このリポジトリで作っているもの</text>
+  <rect x="400" y="759" width="34" height="22" rx="5" class="ext"/>
+  <text x="446" y="775" class="note">それ以外</text>
 </svg>
