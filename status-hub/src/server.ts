@@ -84,9 +84,8 @@ export function createHub(
         }
         case "POST /open": {
           const request = await readEvent(req, parseOpenRequest);
-          const airId = store.airId(request);
-          if (airId === undefined) throw new HttpError(404, "Airの一覧に、そのセッションはありません");
-          stream.publishOpen({ airId });
+          if (!store.has(request)) throw new HttpError(404, "そのセッションはありません");
+          stream.publishOpen(request);
           onOpen(request);
           reply(200, { ok: true }); // 流しただけで、開けたかどうかは分からない
           break;

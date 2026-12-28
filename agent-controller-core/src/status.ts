@@ -52,14 +52,8 @@ export type InfoEvent = { agent: string; sessionId: string } & SessionInfo & {
     at: string;
   };
 
-/** セッションを開く頼み。status-hubが受け取り、OpenSessionRequest にして流す */
+/** セッションを開く頼み。status-hubが受け取り、そのままIntelliJのプラグインに流す */
 export type OpenRequest = { agent: string; sessionId: string };
-
-/** JetBrains Airでセッションを開く頼み。status-hubがIntelliJのプラグインに流す */
-export type OpenSessionRequest = {
-  /** SessionInfo の airId */
-  airId: string;
-};
 
 /** JetBrains Airの一覧でグループを選ぶ頼み。status-hubが受け取り、IntelliJのプラグインに流す */
 export type SelectGroupRequest = {

@@ -42,6 +42,7 @@ curl http://127.0.0.1:4700/open -d '{"agent":"...","sessionId":"..."}'
 |---|---|
 | `connected to status-hub` | status-hubにつながった |
 | `no Agent Sessions tool window` | Airの一覧を持つウィンドウがない |
+| `session is not known to Air` | Airの情報が届いていないセッションを開こうとした |
 | `session list is not found` | ウィンドウの中に一覧が見つからない |
 | `... is not in the list` | 一覧にそのグループかセッションの行がない。`rows` は、見えている行の種類 |
 

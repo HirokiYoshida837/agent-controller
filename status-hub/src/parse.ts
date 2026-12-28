@@ -16,8 +16,7 @@ export function parseStatusEvent(text: string): StatusEvent {
 
 export function parseInfoEvent(text: string): InfoEvent {
   const { airId, unread, title, group, ...rest } = Object(JSON.parse(text));
-  // プラグインがJSONを簡単に読めるよう、使える文字を限る
-  if (typeof airId !== "string" || !/^[\w:.-]+$/.test(airId)) throw new Error("airId に使えない文字があります");
+  if (typeof airId !== "string" || !airId) throw new Error("airId がありません");
   if (typeof unread !== "boolean") throw new Error("unread は true か false にしてください");
   if (title !== null && typeof title !== "string") throw new Error("title は文字列か null にしてください");
   const { agent, sessionId, at } = parseCommon(rest);
@@ -39,8 +38,7 @@ export function parseOpenRequest(text: string): OpenRequest {
 
 export function parseSelectGroupRequest(text: string): SelectGroupRequest {
   const { groupId } = Object(JSON.parse(text));
-  // プラグインがJSONを簡単に読めるよう、使える文字を限る。Airのidは英数字だけでできている
-  if (typeof groupId !== "string" || !/^[\w-]+$/.test(groupId)) throw new Error("groupId が英数字ではありません");
+  if (typeof groupId !== "string" || !groupId) throw new Error("groupId がありません");
   return { groupId };
 }
 

@@ -12,8 +12,6 @@ import java.net.Proxy;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** status-hubにつなぎ、グループを選ぶ頼みと、セッションを開く頼みを受け取る。切れたらつなぎ直す */
 @Service
@@ -25,9 +23,6 @@ public final class HubClient implements Disposable {
   private static final int RECONNECT_MS = 2_000;
   /** status-hubは15秒ごとにpingを送る。これだけ何も届かなければ切れたとみなす */
   private static final int SILENCE_MS = 40_000;
-  /** status-hubは、idに使える文字を限っている */
-  private static final Pattern GROUP_ID = Pattern.compile("\"groupId\":\"([\\w-]+)\"");
-  private static final Pattern AIR_ID = Pattern.compile("\"airId\":\"([\\w:.-]+)\"");
 
   private final Thread thread = new Thread(this::run, "agent-controller status-hub");
   private volatile boolean disposed;
@@ -56,9 +51,14 @@ public final class HubClient implements Disposable {
         try (BufferedReader reader =
             new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
           LOG.info("connected to status-hub");
-          read(reader, onScreen(SessionList::selectGroup), onScreen(SessionList::openSession));
+          read(reader, new HubEvents(
+              onScreen(SessionList::selectGroup),
+              onScreen(SessionList::openSession),
+              sessionId -> LOG.info("session is not known to Air: " + sessionId)));
         }
-      } catch (IOException | RuntimeException e) {
+      } catch (RuntimeException e) {
+        LOG.info("could not read events from status-hub", e);
+      } catch (IOException e) {
         // status-hubを動かしていないだけのことが多いので、ログを増やさない
         LOG.debug("status-hub is not available", e);
       } finally {
@@ -76,20 +76,13 @@ public final class HubClient implements Disposable {
     return id -> ApplicationManager.getApplication().invokeLater(() -> action.accept(id));
   }
 
-  /** SSEを終わりまで読み、頼みが届くたびにidを渡す。ほかのイベントは読み飛ばす */
-  static void read(BufferedReader reader, Consumer<String> onGroup, Consumer<String> onSession) throws IOException {
+  /** SSEを終わりまで読み、イベントを1つずつ渡す */
+  static void read(BufferedReader reader, HubEvents events) throws IOException {
     String event = "";
     for (String line; (line = reader.readLine()) != null; ) {
       if (line.isEmpty()) event = "";
       else if (line.startsWith("event: ")) event = line.substring("event: ".length());
-      else if (line.startsWith("data: ")) {
-        if (event.equals("select-group")) accept(GROUP_ID.matcher(line), onGroup);
-        else if (event.equals("open")) accept(AIR_ID.matcher(line), onSession);
-      }
+      else if (line.startsWith("data: ")) events.accept(event, line.substring("data: ".length()));
     }
-  }
-
-  private static void accept(Matcher id, Consumer<String> action) {
-    if (id.find()) action.accept(id.group(1));
   }
 }
