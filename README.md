@@ -9,6 +9,7 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 | [acp-relay](acp-relay/) | クライアントとエージェントを中継し、コピーしたデータを加工して出力する | 中継、要約の記録、状態の判定と送信まで実装済み |
 | [status-hub](status-hub/) | 複数のacp-relayから状態を集め、今の一覧と変化を提供する | 状態の受け取り、一覧、変化の配信まで実装済み |
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
+| [integrations/ddj-400](integrations/ddj-400/) | status-hubから状態を受け取り、DDJ-400のパッドを光らせる | 第一世代の試作 |
 | [tools](tools/) | acp-relay経由で指示を送るなど、手元で使うスクリプト | `ask` を実装済み |
 
 ## 全体像
@@ -23,7 +24,7 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
                 status-hub    ログファイル   テレメトリー
                      │
                      ▼
-          外部との連携(将来)
+          DDJ-400など
 ```
 
 接続先のエージェントは、設定ファイルで選べるようにします。

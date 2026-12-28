@@ -8,10 +8,11 @@
   "workspaces": [
     "agent-controller-core",
     "acp-relay",
-    "status-hub"
+    "status-hub",
+    "integrations/ddj-400"
   ],
   "scripts": {
-    "test": "node --test \"*/test/*.test.ts\"",
+    "test": "node --test \"*/test/*.test.ts\" \"integrations/*/test/*.test.ts\"",
     "typecheck": "tsc"
   },
   "devDependencies": {

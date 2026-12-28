@@ -1,0 +1,41 @@
+import type { StatusEvent, StatusSnapshot } from "agent-controller-core";
+
+/** status-hubは15秒ごとにpingを送る。これだけ何も届かなければ切れたとみなす */
+const SILENCE_MS = 40_000;
+
+export type HubMessage = { type: "snapshot"; data: StatusSnapshot } | { type: "status"; data: StatusEvent };
+
+/** SSEにつなぎ、切れるまで届いたものを順に返す。つながらなければ例外を投げる */
+export async function* subscribe(url: string): AsyncGenerator<HubMessage> {
+  const abort = new AbortController();
+  const giveUp = () => abort.abort(new Error("status-hubから何も届かなくなりました"));
+  let timer = setTimeout(giveUp, SILENCE_MS);
+  try {
+    const response = await fetch(url, { signal: abort.signal });
+    if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    let buffer = "";
+    for await (const text of response.body.pipeThrough(new TextDecoderStream())) {
+      clearTimeout(timer);
+      timer = setTimeout(giveUp, SILENCE_MS);
+      const frames = (buffer + text).split("\n\n");
+      buffer = frames.pop()!;
+      for (const frame of frames) {
+        const message = parse(frame);
+        if (message) yield message;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    abort.abort();
+  }
+}
+
+/** pingや知らないイベントは null */
+function parse(frame: string): HubMessage | null {
+  const field = (name: string) =>
+    frame.split("\n").find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
+  const type = field("event");
+  const data = field("data");
+  if (data === undefined || (type !== "snapshot" && type !== "status")) return null;
+  return { type, data: JSON.parse(data) } as HubMessage;
+}

@@ -4,7 +4,7 @@
 
 ```
 acp-relay ─┐
-acp-relay ─┼─ 状態の変化 ─▶ status-hub ─▶ 外部との連携(将来)
+acp-relay ─┼─ 状態の変化 ─▶ status-hub ─▶ 外部との連携
 acp-relay ─┘
 ```
 
@@ -110,7 +110,7 @@ Git Bashを3つ使い、リポジトリの直下で実行します。
 
 まず簡単な形で動かし、必要になったら考えます。
 
-- 外部との連携(MIDIコントローラーを光らせる、Discordに通知するなど)
+- 外部との連携そのもの。[integrations](../integrations/) に別のプログラムとして置く
 - HTTP以外の受け取り方(JSON-RPC、gRPCなど)
 - 送れなかった状態を溜めておき、まとめて送り直すこと
 - 状態の履歴の保存と集計

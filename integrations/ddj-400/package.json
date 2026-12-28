@@ -1,0 +1,11 @@
+{
+  "name": "ddj-400",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": "src/main.ts",
+  "dependencies": {
+    "@julusian/midi": "^3.9.0",
+    "agent-controller-core": "0.0.0"
+  }
+}
