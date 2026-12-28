@@ -1,4 +1,4 @@
-import type { InfoEvent, OpenRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SelectGroupRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
 import type { ServerResponse } from "node:http";
 
 const PING_MS = 15_000;
@@ -30,6 +30,10 @@ export class StatusStream {
 
   publishOpen(request: OpenRequest): void {
     this.#broadcast(frame("open", request));
+  }
+
+  publishSelectGroup(request: SelectGroupRequest): void {
+    this.#broadcast(frame("select-group", request));
   }
 
   close(): void {

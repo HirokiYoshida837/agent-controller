@@ -1,4 +1,4 @@
-import type { InfoEvent, OpenRequest, SessionGroup, SessionState, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SelectGroupRequest, SessionGroup, SessionState, StatusEvent } from "agent-controller-core";
 
 // SessionState に種類が増えたとき、ここに足し忘れると型チェックで分かる
 const STATES: Record<SessionState, true> = {
@@ -33,6 +33,13 @@ function parseGroup(raw: unknown): SessionGroup {
 
 export function parseOpenRequest(text: string): OpenRequest {
   return parseSession(Object(JSON.parse(text)));
+}
+
+export function parseSelectGroupRequest(text: string): SelectGroupRequest {
+  const { groupId } = Object(JSON.parse(text));
+  // プラグインがJSONを簡単に読めるよう、使える文字を限る。Airのidは英数字だけでできている
+  if (typeof groupId !== "string" || !/^[\w-]+$/.test(groupId)) throw new Error("groupId が英数字ではありません");
+  return { groupId };
 }
 
 function parseSession({ agent, sessionId }: Record<string, unknown>) {

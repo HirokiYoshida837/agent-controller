@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { requestOpen, subscribe } from "./hub.ts";
+import { requestOpen, requestSelectGroup, subscribe } from "./hub.ts";
 import { isLit } from "./lights.ts";
 import { PAD_COUNT, Pads } from "./pads.ts";
 import { Ddj400, Terminal, type Surface } from "./surface.ts";
@@ -67,8 +67,14 @@ surface.onPress((pad) => {
   if (options.test) return log(`パッド${pad + 1}が押されました`);
   const result = connected ? pads.press(pad) : null;
   if (!result) return;
-  if ("selected" in result) log(`グループ: ${result.selected}`);
-  else requestOpen(options.hub, result.open).catch((e) => log(`開くよう頼めませんでした: ${(e as Error).message}`));
+  if ("selected" in result) {
+    const { id, name } = result.selected;
+    log(`グループ: ${name}`);
+    if (id === null) return; // Airの一覧に、対応する行がない
+    requestSelectGroup(options.hub, { groupId: id }).catch((e) =>
+      log(`グループを選ぶよう頼めませんでした: ${(e as Error).message}`),
+    );
+  } else requestOpen(options.hub, result.open).catch((e) => log(`開くよう頼めませんでした: ${(e as Error).message}`));
 });
 
 if (options.test) {

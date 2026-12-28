@@ -27,6 +27,7 @@ const server = createHub(
   (e) => print(e, e.state),
   (e) => print(e, [e.unread ? "未読" : "既読", e.title, e.group && `[${e.group.name}]`].filter(Boolean).join("  ")),
   (r) => print({ ...r, at: new Date().toISOString() }, "開く頼み"),
+  ({ groupId }) => console.log(`${new Date().toLocaleTimeString()}  グループを選ぶ頼み  ${groupId.slice(0, 8)}`),
 );
 server.on("error", (e) => fail(`起動できません: ${e.message}`, 1));
 server.listen(port, "127.0.0.1", () => console.log(`http://127.0.0.1:${port}/status で待ち受けています`));

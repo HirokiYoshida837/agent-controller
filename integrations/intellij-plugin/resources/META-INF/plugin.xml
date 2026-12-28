@@ -1,0 +1,14 @@
+<idea-plugin>
+  <id>agent-controller</id>
+  <name>Agent Controller</name>
+  <version>0.1.0</version>
+  <vendor>agent-controller</vendor>
+  <description><![CDATA[
+    Selects a JetBrains Air session group in the Agent Sessions tool window when a local status-hub asks for it.
+  ]]></description>
+  <idea-version since-build="263"/>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="agentcontroller.StartHubClient"/>
+  </extensions>
+</idea-plugin>

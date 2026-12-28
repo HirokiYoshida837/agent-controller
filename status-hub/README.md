@@ -30,6 +30,7 @@ curl http://127.0.0.1:4700/status
 | `POST /status` | [StatusEvent](../agent-controller-core/src/status.ts) を1件受け取る |
 | `POST /info` | [InfoEvent](../agent-controller-core/src/status.ts) を1件受け取る。JetBrains Airでの未読、タイトル、グループを、acp-relayが送る |
 | `POST /open` | [OpenRequest](../agent-controller-core/src/status.ts) を1件受け取り、つないでいる全員に流す。セッションをエディタで開くのは、それを受け取ったacp-relay |
+| `POST /select-group` | [SelectGroupRequest](../agent-controller-core/src/status.ts) を1件受け取り、つないでいる全員に流す。一覧でグループを選ぶのは、それを受け取った [IntelliJのプラグイン](../integrations/intellij-plugin/) |
 | `GET /status` | セッションごとの、最後に届いた状態を [StatusSnapshot](../agent-controller-core/src/status.ts) で返す |
 | `GET /status/stream` | 今の一覧と、その後の変化をSSEで流し続ける |
 
@@ -58,6 +59,7 @@ data: {"agent":"claude","sessionId":"...","cwd":"...","state":"done","at":"..."}
 | `status` | 状態が変わるたび | `StatusEvent`。閉じたセッションの `ended` も届く |
 | `info` | 未読、タイトル、グループのどれかが変わるたび | `InfoEvent`。未読は `done` より少し遅れて届く |
 | `open` | セッションを開く頼みが来たとき | `OpenRequest`。開けたかどうかは分からない |
+| `select-group` | グループを選ぶ頼みが来たとき | `SelectGroupRequest`。選べたかどうかは分からない |
 
 登録は要りません。つなげば届き始め、切れば止まります。何人でも同時につなげて、全員に同じものが届きます。
 

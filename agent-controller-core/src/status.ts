@@ -53,6 +53,12 @@ export type InfoEvent = { agent: string; sessionId: string } & SessionInfo & {
 /** セッションをエディタで開く頼み。status-hubが受け取り、acp-relayに流す */
 export type OpenRequest = { agent: string; sessionId: string };
 
+/** JetBrains Airの一覧でグループを選ぶ頼み。status-hubが受け取り、IntelliJのプラグインに流す */
+export type SelectGroupRequest = {
+  /** SessionGroup の id */
+  groupId: string;
+};
+
 /**
  * status-hubが返す、今の状態の一覧。セッションごとに、最後に届いたものが入る。
  * info は、1度も届いていなければ付かない

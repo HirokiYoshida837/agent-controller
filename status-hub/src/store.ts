@@ -36,6 +36,10 @@ export class StatusStore {
     return this.#sessions.has(keyOf(session));
   }
 
+  hasGroup(id: string): boolean {
+    return [...this.#info.values()].some((info) => info.group?.id === id);
+  }
+
   snapshot(): StatusSnapshot {
     const sessions = [...this.#sessions].map(([key, event]) => {
       const info = this.#info.get(key);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { createHub } from "../../../status-hub/src/server.ts";
-import { requestOpen, subscribe } from "../src/hub.ts";
+import { requestOpen, requestSelectGroup, subscribe } from "../src/hub.ts";
 import { isLit } from "../src/lights.ts";
 import { Pads } from "../src/pads.ts";
 
@@ -34,10 +34,10 @@ test("グループは作った順、セッションは入れた順に並べ、�
   add(pads, "b1", "idle", "B", 1);
   assert.deepEqual(pads.states(), ["running", "idle", "idle", null, "running", null, null, null]);
   assert.deepEqual(opens(pads), ["a1", null, null, null]);
-  assert.deepEqual(pads.press(1), { selected: "名前B" });
+  assert.deepEqual(pads.press(1), { selected: { id: "B", name: "名前B" } });
   assert.deepEqual(pads.states(), ["idle", "running", "idle", null, "idle", "running", null, null]);
   assert.deepEqual(opens(pads), ["b1", "b2", null, null]);
-  assert.deepEqual(pads.press(2), { selected: "グループなし" });
+  assert.deepEqual(pads.press(2), { selected: { id: null, name: "グループなし" } });
   assert.deepEqual(opens(pads), ["x", null, null, null]);
   assert.equal(pads.press(3), null);
 
@@ -101,7 +101,7 @@ test("状態ごとに決まった光り方をする", () => {
 
 test("status-hubの一覧と変化を順に受け取り、hubが止まると終わる", async () => {
   const opened: string[] = [];
-  const hub = createHub(() => {}, () => {}, (r) => opened.push(r.sessionId));
+  const hub = createHub(() => {}, () => {}, (r) => opened.push(r.sessionId), (r) => opened.push(r.groupId));
   await new Promise<void>((r) => hub.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${(hub.address() as AddressInfo).port}/status`;
   const post = (e: StatusEvent) => fetch(url, { method: "POST", body: JSON.stringify(e) });
@@ -116,7 +116,12 @@ test("status-hubの一覧と変化を順に受け取り、hubが止まると終�
   await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(info) });
   assert.deepEqual((await messages.next()).value, { type: "info", data: info });
   await requestOpen(`${url}/stream`, { agent: "claude", sessionId: "a" });
-  assert.deepEqual(opened, ["a"]);
+  await assert.rejects(requestSelectGroup(`${url}/stream`, { groupId: "G" })); // まだ知らないグループ
+  const grouped = { ...info, group: { id: "G", name: "名前", assignedAt: long.at } };
+  await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(grouped) });
+  assert.deepEqual((await messages.next()).value, { type: "info", data: grouped });
+  await requestSelectGroup(`${url}/stream`, { groupId: "G" });
+  assert.deepEqual(opened, ["a", "G"]);
   hub.close();
   assert.equal((await messages.next()).done, true);
   await assert.rejects(subscribe(`${url}/stream`).next());

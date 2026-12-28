@@ -9,5 +9,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["*/src", "*/test", "integrations/*/src", "integrations/*/test", "tools"]
+  "include": ["*/src", "*/test", "integrations/*/src", "integrations/*/test", "integrations/*/*.ts", "tools"]
 }

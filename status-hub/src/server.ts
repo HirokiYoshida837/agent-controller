@@ -1,6 +1,6 @@
-import type { InfoEvent, OpenRequest, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SelectGroupRequest, StatusEvent } from "agent-controller-core";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import { parseInfoEvent, parseOpenRequest, parseStatusEvent } from "./parse.ts";
+import { parseInfoEvent, parseOpenRequest, parseSelectGroupRequest, parseStatusEvent } from "./parse.ts";
 import { StatusStore } from "./store.ts";
 import { StatusStream } from "./stream.ts";
 
@@ -40,6 +40,7 @@ async function readEvent<T>(req: IncomingMessage, parse: (text: string) => T): P
  * POST /status         状態を1件受け取る
  * POST /info           未読、タイトル、グループを1件受け取る
  * POST /open           セッションを開く頼みを受け取り、acp-relayに流す
+ * POST /select-group   グループを選ぶ頼みを受け取り、IntelliJのプラグインに流す
  * GET  /status         今の状態の一覧を返す
  * GET  /status/stream  今の状態の一覧と、その後の変化をSSEで流し続ける
  */
@@ -47,6 +48,7 @@ export function createHub(
   onEvent: (event: StatusEvent) => void,
   onInfo: (event: InfoEvent) => void = () => {},
   onOpen: (request: OpenRequest) => void = () => {},
+  onSelectGroup: (request: SelectGroupRequest) => void = () => {},
 ): Server {
   const store = new StatusStore();
   const stream = new StatusStream();
@@ -86,6 +88,14 @@ export function createHub(
           stream.publishOpen(request);
           onOpen(request);
           reply(200, { ok: true }); // 流しただけで、開けたかどうかは分からない
+          break;
+        }
+        case "POST /select-group": {
+          const request = await readEvent(req, parseSelectGroupRequest);
+          if (!store.hasGroup(request.groupId)) throw new HttpError(404, "そのグループはありません");
+          stream.publishSelectGroup(request);
+          onSelectGroup(request);
+          reply(200, { ok: true }); // 流しただけで、選べたかどうかは分からない
           break;
         }
         default:

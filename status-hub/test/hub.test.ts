@@ -173,3 +173,20 @@ test("開く頼みを、つないだ全員に流す。知らないセッショ�
   assert.deepEqual(await list(), [event("a", "done")]);
   s.leave();
 });
+
+test("グループを選ぶ頼みを、つないだ全員に流す。知らないグループは断る", async (t) => {
+  const { url, post } = await start(t);
+  const send = async (path: string, body: object) =>
+    (await fetch(new URL(path, url), { method: "POST", body: JSON.stringify(body) })).status;
+  await post(event("a", "done"));
+  const group = { id: "G1", name: "G", assignedAt: "2026-12-28T00:00:00.000Z" };
+  await send("info", { agent: "claude", sessionId: "a", unread: false, title: null, group, at: group.assignedAt });
+  const s = await subscribe(url);
+  await s.next();
+  assert.equal(await send("select-group", {}), 400);
+  assert.equal(await send("select-group", { groupId: 'G"1' }), 400);
+  assert.equal(await send("select-group", { groupId: "G2" }), 404);
+  assert.equal(await send("select-group", { groupId: "G1", secret: "x" }), 200);
+  assert.deepEqual(await s.next(), ["select-group", { groupId: "G1" }]);
+  s.leave();
+});

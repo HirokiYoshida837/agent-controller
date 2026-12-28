@@ -68,9 +68,9 @@ export class Pads {
   /**
    * パッドが押されたときの動き。
    * 上段はグループを選ぶ。選んであるものをもう一度押すと、下段を次の4つに切り替える。
-   * 下段は、開くセッションを返す。
+   * 下段は、開くセッションを返す。グループなしの id は null。
    */
-  press(pad: number): { selected: string } | { open: OpenRequest } | null {
+  press(pad: number): { selected: { id: string | null; name: string } } | { open: OpenRequest } | null {
     const { groups, current, page, pages } = this.#view();
     if (pad >= ROW) {
       const session = page[pad - ROW];
@@ -80,7 +80,7 @@ export class Pads {
     if (!group) return null;
     this.#page = group === current ? (this.#page + 1) % pages : 0;
     this.#selected = group.id;
-    return { selected: group.name };
+    return { selected: { id: group.id, name: group.name } };
   }
 
   /** 今の選択で見えるもの */

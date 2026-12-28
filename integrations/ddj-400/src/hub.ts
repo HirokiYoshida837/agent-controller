@@ -1,4 +1,4 @@
-import type { InfoEvent, OpenRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, OpenRequest, SelectGroupRequest, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 /** status-hubは15秒ごとにpingを送る。これだけ何も届かなければ切れたとみなす */
 const SILENCE_MS = 40_000;
@@ -34,8 +34,14 @@ export async function* subscribe(url: string): AsyncGenerator<HubMessage> {
 }
 
 /** セッションをエディタで開くよう、status-hubに頼む。開けたかどうかは分からない */
-export async function requestOpen(streamUrl: string, request: OpenRequest): Promise<void> {
-  const response = await fetch(new URL("../open", streamUrl), {
+export const requestOpen = (streamUrl: string, request: OpenRequest) => post(new URL("../open", streamUrl), request);
+
+/** Airの一覧でグループを選ぶよう、status-hubに頼む。選べたかどうかは分からない */
+export const requestSelectGroup = (streamUrl: string, request: SelectGroupRequest) =>
+  post(new URL("../select-group", streamUrl), request);
+
+async function post(url: URL, request: object): Promise<void> {
+  const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),
