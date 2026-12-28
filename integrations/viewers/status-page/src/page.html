@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>セッションの状態</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#dfe3e8, #33383f); --sub: light-dark(#59636e, #9aa1aa); }
+  body { margin: 0 auto; max-width: 1100px; padding: 24px; background: light-dark(#fff, #15171a); color: light-dark(#1f2328, #e3e6ea); font: 14px/1.5 "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 20px; }
+  #connection { color: var(--sub); }
+  #connection.off { color: light-dark(#b42318, #ff8a80); font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--sub); font-weight: 600; white-space: nowrap; }
+  td.nowrap { white-space: nowrap; }
+  td.sub { color: var(--sub); overflow-wrap: anywhere; }
+  .state { display: inline-block; padding: 1px 10px; border-radius: 999px; background: light-dark(#eceff2, #2b2f35); white-space: nowrap; }
+  .needs_input { background: light-dark(#ffe2b8, #6b4300); }
+  .error { background: light-dark(#ffd3cf, #7a1f18); }
+  .done { background: light-dark(#cdeed8, #17512c); }
+  .running { background: light-dark(#d3e5ff, #173f75); }
+  .off-data { opacity: .45; }
+  #empty { color: var(--sub); }
+</style>
+<header>
+  <h1>セッションの状態</h1>
+  <span id="connection" role="status">つないでいます</span>
+</header>
+<div class="scroll">
+  <table>
+    <thead><tr><th>状態</th><th>タイトル</th><th>グループ</th><th>作業フォルダ</th><th>変わった時刻</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<p id="empty" hidden>セッションはありません。</p>
+<script>
+  const RECONNECT_MS = 2000;
+  // 上ほど、用事のあるもの
+  const LABELS = {
+    needs_input: "入力待ち", error: "エラー", done: "完了（未読）", running: "作業中",
+    read: "完了（既読）", idle: "待機中", unknown: "不明",
+  };
+  const ORDER = Object.keys(LABELS);
+  const sessions = new Map();
+  const rows = document.getElementById("rows");
+  const connection = document.getElementById("connection");
+  const keyOf = (e) => JSON.stringify([e.agent, e.sessionId]);
+
+  const shown = (s) => {
+    const state = s.state === "done" && s.info?.unread === false ? "read" : s.state;
+    return state in LABELS ? state : "unknown";
+  };
+
+  function render() {
+    const list = [...sessions.values()].filter((s) => s.state); // 情報だけが先に届くことがある
+    list.sort((a, b) => ORDER.indexOf(shown(a)) - ORDER.indexOf(shown(b)) || Date.parse(b.at) - Date.parse(a.at));
+    rows.replaceChildren(...list.map((s) => {
+      const row = document.createElement("tr");
+      const cell = (text, className = "") => {
+        const td = row.insertCell();
+        td.className = className;
+        td.textContent = text; // 会話の内容が入るので、HTMLとしては扱わない
+        return td;
+      };
+      const badge = document.createElement("span");
+      badge.className = `state ${shown(s)}`;
+      badge.textContent = LABELS[shown(s)];
+      cell("").append(badge);
+      cell(s.info?.title ?? `${s.agent} ${s.sessionId.slice(0, 8)}`);
+      cell(s.info?.group?.name ?? "—");
+      cell(s.cwd ?? "—", "sub");
+      cell(new Date(s.at).toLocaleString("ja-JP"), "nowrap sub");
+      return row;
+    }));
+    document.getElementById("empty").hidden = list.length > 0;
+  }
+
+  function setConnected(on) {
+    connection.textContent = on ? "status-hubにつながっています" : "status-hubにつながっていません。つなぎ直しています";
+    connection.classList.toggle("off", !on);
+    rows.classList.toggle("off-data", !on); // 切れている間は、最後に見えていたものを薄く残す
+  }
+
+  function connect() {
+    const stream = new EventSource("/stream");
+    const on = (name, handle) => stream.addEventListener(name, (e) => { handle(JSON.parse(e.data)); render(); });
+    on("snapshot", (data) => {
+      sessions.clear();
+      for (const s of data.sessions) sessions.set(keyOf(s), s);
+      setConnected(true);
+    });
+    on("status", (e) => {
+      if (e.state === "ended") sessions.delete(keyOf(e));
+      else sessions.set(keyOf(e), { ...sessions.get(keyOf(e)), ...e });
+    });
+    on("info", ({ at, ...info }) => {
+      const key = keyOf(info);
+      sessions.set(key, { ...sessions.get(key), info });
+    });
+    stream.onerror = () => {
+      // hubが止まっていると、ブラウザは自動でつなぎ直すのをやめるので、自分でつなぎ直す
+      stream.close();
+      setConnected(false);
+      setTimeout(connect, RECONNECT_MS);
+    };
+  }
+  connect();
+</script>
+</html>

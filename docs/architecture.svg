@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 860" role="img" aria-labelledby="title desc">
   <title id="title">agent-controllerの構成図</title>
-  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400-connectorがDDJ-400のパッドを光らせる。パッドを押すと、status-hubを通ってIntelliJのプラグインに頼みが届き、グループを選ぶか、セッションを開く。</desc>
+  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400-connectorがDDJ-400のパッドを光らせる。status-pageは状態をブラウザに出す。パッドを押すと、status-hubを通ってIntelliJのプラグインに頼みが届き、グループを選ぶか、セッションを開く。</desc>
   <style>
     text { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; fill: #1f2937; }
     .h1 { font-size: 22px; font-weight: 700; }
@@ -108,15 +108,23 @@
   <path d="M195 508V382" class="line ops"/>
   <text x="207" y="450" class="label t-ops">一覧を操作</text>
 
+  <!-- 状態のページ -->
+  <rect x="540" y="740" width="260" height="80" rx="10" class="own"/>
+  <text x="670" y="776" class="name mid">status-page</text>
+  <text x="670" y="800" class="note mid">状態をブラウザで一覧する</text>
+  <path d="M670 642V738" class="line state"/>
+  <text x="658" y="687" class="label end t-state">状態と情報</text>
+  <text x="658" y="706" class="code end">SSE</text>
+
   <!-- 凡例 -->
-  <path d="M60 740H110" class="line acp both"/>
-  <text x="124" y="745" class="note">会話と記録</text>
-  <path d="M60 770H110" class="line state"/>
-  <text x="124" y="775" class="note">状態の流れ（パッドが光るまで）</text>
-  <path d="M60 800H110" class="line ops"/>
-  <text x="124" y="805" class="note">操作の流れ（パッドを押してから）</text>
-  <rect x="400" y="729" width="34" height="22" rx="5" class="own"/>
-  <text x="446" y="745" class="note">このリポジトリで作っているもの</text>
-  <rect x="400" y="759" width="34" height="22" rx="5" class="ext"/>
-  <text x="446" y="775" class="note">それ以外</text>
+  <path d="M60 720H110" class="line acp both"/>
+  <text x="124" y="725" class="note">会話と記録</text>
+  <path d="M60 746H110" class="line state"/>
+  <text x="124" y="751" class="note">状態の流れ（パッドとページに出るまで）</text>
+  <path d="M60 772H110" class="line ops"/>
+  <text x="124" y="777" class="note">操作の流れ（パッドを押してから）</text>
+  <rect x="68" y="788" width="34" height="20" rx="5" class="own"/>
+  <text x="124" y="803" class="note">このリポジトリで作っているもの</text>
+  <rect x="68" y="816" width="34" height="20" rx="5" class="ext"/>
+  <text x="124" y="831" class="note">それ以外</text>
 </svg>

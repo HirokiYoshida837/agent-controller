@@ -1,0 +1,7 @@
+{
+  "name": "status-page",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": "src/main.ts"
+}

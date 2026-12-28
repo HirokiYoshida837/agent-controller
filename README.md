@@ -11,13 +11,14 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 | [agent-controller-core](agent-controller-core/) | プロジェクト間で共有する型定義 | 状態の型を定義済み |
 | [integrations/controllers/ddj-400-connector](integrations/controllers/ddj-400-connector/) | status-hubから状態を受け取り、DDJ-400のパッドを光らせる。押すとセッションを開く | 第一世代の試作 |
 | [integrations/editors/intellij-plugin](integrations/editors/intellij-plugin/) | status-hubから頼みを受け取り、IntelliJでAirのグループを選び、セッションを開く | 第一世代の試作 |
+| [integrations/viewers/status-page](integrations/viewers/status-page/) | status-hubから状態を受け取り、ブラウザで一覧する | 実装済み |
 | [tools](tools/) | acp-relay経由で指示を送るなど、手元で使うスクリプト | `ask` を実装済み |
 
 ## 全体像
 
 ![agent-controllerの構成図](docs/architecture.svg)
 
-- **状態の流れ(青):** acp-relayが会話とJetBrains Airから状態を読み取り、status-hubに送ります。ddj-400-connectorがそれを受け取り、パッドを光らせます。
+- **状態の流れ(青):** acp-relayが会話とJetBrains Airから状態を読み取り、status-hubに送ります。ddj-400-connectorがそれを受け取り、パッドを光らせます。status-pageは同じものをブラウザに出します。
 - **操作の流れ(オレンジ):** パッドを押すと、status-hubを通ってintellij-pluginに頼みが届きます。intellij-pluginは、一覧でグループを選ぶか、セッションを開きます。
 
 接続先のエージェントは、設定ファイルで選べるようにします。
