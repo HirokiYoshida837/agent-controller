@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { AirSource } from "../src/sources/air.ts";
+import { AirCollector } from "../src/collectors/air.ts";
 
 const fake = join(import.meta.dirname, "fake-air-ide.ts");
 const item = (resource: string, agentSessionId: string | undefined, activity: string, group?: string) => ({
@@ -13,7 +13,7 @@ const item = (resource: string, agentSessionId: string | undefined, activity: st
 });
 
 function setup(t: TestContext, first: string) {
-  const dir = mkdtempSync(join(tmpdir(), "air-source-"));
+  const dir = mkdtempSync(join(tmpdir(), "air-collector-"));
   const path = join(dir, "list.json");
   const save = (...items: object[]) => writeFileSync(path, JSON.stringify({ items }));
   writeFileSync(path, first);
@@ -25,16 +25,16 @@ function setup(t: TestContext, first: string) {
     info: { export: (e: InfoEvent) => void events.push(e), close },
     status: { export: (e: StatusEvent) => void states.push(`${e.sessionId} ${e.state}`), close },
   };
-  const source = new AirSource("claude", exporters, (e) => errors.push(e.message), { command: process.execPath, args: [fake, path] });
+  const collector = new AirCollector("claude", exporters, (e) => errors.push(e.message), { command: process.execPath, args: [fake, path] });
   t.after(async () => {
-    await source.close();
+    await collector.close();
     rmSync(dir, { recursive: true, maxRetries: 5 });
   });
   const until = async (done: () => boolean) => {
     while (!done()) await new Promise((r) => setTimeout(r, 10));
   };
-  const open = (sessionId: string) => source.accept({ at: "", from: "agent", message: { id: 1, result: { sessionId } } });
-  return { source, save, events, states, errors, until, open };
+  const open = (sessionId: string) => collector.accept({ at: "", from: "agent", message: { id: 1, result: { sessionId } } });
+  return { collector, save, events, states, errors, until, open };
 }
 
 test("情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
@@ -57,7 +57,7 @@ test("情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
 });
 
 test("中継していないセッションの状態を出し、なくなったら終わらせる", { timeout: 15_000 }, async (t) => {
-  const { source, save, events, states, until, open } = setup(t, '{"items":[]}');
+  const { collector, save, events, states, until, open } = setup(t, '{"items":[]}');
   open("relayed");
   const error = { ...item("e", "e", "READY"), status: 1 | 2 };
   const readError = { ...item("f", "f", "READY"), status: 1 | 2 | 32 };
@@ -74,10 +74,10 @@ test("中継していないセッションの状態を出し、なくなった�
   assert.deepEqual(states.splice(0), ["a idle", "e ended"]); // アーカイブしたら終わらせ、済んだものは出さない
 
   // 中継していたものも、閉じたらここから出す
-  source.accept({ at: "", from: "client", message: { id: 2, method: "session/close", params: { sessionId: "relayed" } } });
+  collector.accept({ at: "", from: "client", message: { id: 2, method: "session/close", params: { sessionId: "relayed" } } });
   await until(() => states.length === 1);
   assert.deepEqual(states.splice(0), ["relayed idle"]);
-  await source.close();
+  await collector.close();
   assert.deepEqual(states.sort(), ["a ended", "relayed ended"]);
 });
 
