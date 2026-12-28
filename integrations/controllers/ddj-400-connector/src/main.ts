@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import { Browser } from "./browser.ts";
 import { requestOpen, requestSelectGroup, subscribe } from "./hub.ts";
 import { isLit } from "./lights.ts";
 import { PAD_COUNT, Pads } from "./pads.ts";
@@ -9,10 +10,12 @@ const RECONNECT_MS = 2000;
 const FRAME_MS = 50;
 /** --test で、パッド1から順に見せるもの */
 const TEST_STATES = ["running", "needs_input", "done", "error", "idle"] as const;
-const USAGE = `usage: ddj-400-connector [--hub URL] [--terminal] [--test]
+const USAGE = `usage: ddj-400-connector [--hub URL] [--terminal | --browser [--port PORT]] [--test]
 
   --hub URL    status-hubのstream (既定: http://127.0.0.1:4700/status/stream)
   --terminal   DDJ-400の代わりに、パッドを文字で表示する
+  --browser    DDJ-400の代わりに、パッドをブラウザのページに出す
+  --port PORT  そのページのポート (既定: 4710)
   --test       status-hubにつながず、パッド1から順にすべての光り方を見せる`;
 
 const log = (text: string) => console.error(`ddj-400-connector: ${text}`);
@@ -21,23 +24,37 @@ function fail(text: string, code: number): never {
   process.exit(code);
 }
 
-function readOptions(): { hub: string; terminal: boolean; test: boolean } {
+function readOptions(): { hub: string; terminal: boolean; browser: boolean; port: number; test: boolean } {
   try {
     const { values } = parseArgs({
       options: {
         hub: { type: "string", default: "http://127.0.0.1:4700/status/stream" },
         terminal: { type: "boolean", default: false },
+        browser: { type: "boolean", default: false },
+        port: { type: "string", default: "4710" },
         test: { type: "boolean", default: false },
       },
     });
-    if (URL.canParse(values.hub)) return values;
+    const port = Number(values.port);
+    const validPort = Number.isInteger(port) && port > 0 && port < 65536;
+    if (URL.canParse(values.hub) && validPort && !(values.terminal && values.browser)) return { ...values, port };
   } catch (e) {
     fail(`${(e as Error).message}\n${USAGE}`, 2);
   }
   return fail(USAGE, 2);
 }
 
-function openSurface(terminal: boolean): Surface {
+async function openBrowser(port: number): Promise<Surface> {
+  try {
+    const browser = await Browser.open(port);
+    log(`${browser.url} をブラウザで開いてください`);
+    return browser;
+  } catch (e) {
+    return fail(`ページを出せません: ${(e as Error).message}`, 1);
+  }
+}
+
+function openDevice(terminal: boolean): Surface {
   try {
     return terminal ? new Terminal() : new Ddj400();
   } catch (e) {
@@ -46,7 +63,7 @@ function openSurface(terminal: boolean): Surface {
 }
 
 const options = readOptions();
-const surface = openSurface(options.terminal);
+const surface = options.browser ? await openBrowser(options.port) : openDevice(options.terminal);
 process.on("exit", () => surface.close());
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => process.exit());
 

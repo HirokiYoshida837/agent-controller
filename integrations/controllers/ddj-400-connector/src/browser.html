@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>DDJ-400 (ダミー)</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; background: #15171a; color: #d5d9de; font: 14px "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  h1 { margin: 0; font-size: 18px; }
+  p { margin: 0; color: #9aa1aa; }
+  #pads { display: grid; grid-template-columns: repeat(4, 104px); gap: 12px; padding: 20px; background: #22252a; border-radius: 12px; }
+  button { height: 84px; border: 2px solid #3b4048; border-radius: 8px; background: #2b2f35; color: #9aa1aa; font: inherit; font-size: 16px; cursor: pointer; }
+  button.lit { background: #35c46a; border-color: #8df0b1; color: #06210f; box-shadow: 0 0 18px #35c46a88; }
+  button:active { transform: scale(.96); }
+  button:focus-visible { outline: 3px solid #6ea8fe; outline-offset: 2px; }
+  #pads.off { opacity: .4; }
+</style>
+<h1>DDJ-400 (ダミー) 左デッキ</h1>
+<div id="pads" class="off"></div>
+<p>上段がグループ、下段がセッション。クリックか、キーの1〜8で押せます。</p>
+<p id="status" role="status">つないでいます</p>
+<script>
+  const pads = document.getElementById("pads");
+  const status = document.getElementById("status");
+  const buttons = Array.from({ length: 8 }, (_, pad) => {
+    const button = document.createElement("button");
+    button.textContent = pad + 1;
+    button.addEventListener("click", () => press(pad));
+    pads.append(button);
+    return button;
+  });
+  const show = (lit) => buttons.forEach((button, pad) => button.classList.toggle("lit", lit[pad] === true));
+  const connected = (on) => {
+    pads.classList.toggle("off", !on);
+    status.textContent = on ? "ddj-400-connectorにつながっています" : "ddj-400-connectorが動いていません。つなぎ直しています";
+    if (!on) show([]);
+  };
+  const press = (pad) => fetch("/press", { method: "POST", body: JSON.stringify(pad) }).catch(() => connected(false));
+
+  addEventListener("keydown", (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (/^[1-8]$/.test(e.key)) press(Number(e.key) - 1);
+  });
+  // 切れると、ブラウザが自動でつなぎ直す
+  const lights = new EventSource("/lights");
+  lights.onopen = () => connected(true);
+  lights.onerror = () => connected(false);
+  lights.onmessage = (e) => show(JSON.parse(e.data));
+</script>
+</html>
