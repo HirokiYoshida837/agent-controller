@@ -62,17 +62,19 @@ export function createHub(
           break;
         case "POST /status": {
           const event = await readEvent(req, parseStatusEvent);
-          store.put(event);
-          stream.publish(event);
-          onEvent(event);
+          if (store.put(event)) {
+            stream.publish(event);
+            onEvent(event);
+          }
           reply(200, { ok: true });
           break;
         }
         case "POST /info": {
           const event = await readEvent(req, parseInfoEvent);
-          store.putInfo(event);
-          stream.publishInfo(event);
-          onInfo(event);
+          if (store.putInfo(event)) {
+            stream.publishInfo(event);
+            onInfo(event);
+          }
           reply(200, { ok: true });
           break;
         }

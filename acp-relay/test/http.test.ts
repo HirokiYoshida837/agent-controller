@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { HttpExporter } from "../src/exporters/http.ts";
+import { ResendExporter } from "../src/exporters/resend.ts";
 
 test("届いた順に1件ずつ送り、失敗したものは知らせて次に進む", async (t) => {
   const received: number[] = [];
@@ -28,4 +29,19 @@ test("届いた順に1件ずつ送り、失敗したものは知らせて次に�
   await exporter.close();
   assert.deepEqual(received, [1, 2, 3, 4]);
   assert.deepEqual(errors, ["HTTP 500"]);
+});
+
+test("セッションごとに最後のものを出し直し、終わったものは出し直さない", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const out: string[] = [];
+  const inner = { export: (e: { sessionId: string; state: string }) => void out.push(`${e.sessionId} ${e.state}`), close: async () => {} };
+  const exporter = new ResendExporter(inner, 1000);
+  for (const [sessionId, state] of [["a", "running"], ["b", "running"], ["a", "done"], ["b", "ended"]] as const)
+    exporter.export({ sessionId, state });
+  out.length = 0;
+  t.mock.timers.tick(2000);
+  assert.deepEqual(out, ["a done", "a done"]);
+  await exporter.close();
+  t.mock.timers.tick(2000);
+  assert.equal(out.length, 2);
 });

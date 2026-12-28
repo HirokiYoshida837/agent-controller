@@ -1,4 +1,4 @@
-import type { StatusEvent } from "agent-controller-core";
+import type { StatusSnapshot } from "agent-controller-core";
 import assert from "node:assert/strict";
 import type { ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -14,7 +14,7 @@ async function start(t: TestContext) {
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/status`;
   const post = async (body: unknown, headers = {}) =>
     (await fetch(url, { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) })).status;
-  const list = async () => ((await (await fetch(url)).json()) as { sessions: StatusEvent[] }).sessions;
+  const list = async () => ((await (await fetch(url)).json()) as StatusSnapshot).sessions;
   return { url, seen, post, list };
 }
 const event = (sessionId: string, state: string) => ({
@@ -139,5 +139,22 @@ test("情報を状態とは別に受け取り、一覧に付けて流す", async
   await post(event("a", "ended"));
   await post(event("a", "idle"));
   assert.deepEqual(await list(), [event("a", "idle")]);
+  s.leave();
+});
+
+test("送り直された同じものや、前より古いものは流さない", async (t) => {
+  const { url, seen, post, list } = await start(t);
+  const at = (second: number) => `2026-12-28T00:00:0${second}.000Z`;
+  const s = await subscribe(url);
+  await s.next();
+  const done = { ...event("a", "done"), at: at(2) };
+  const info = { agent: "claude", sessionId: "a", unread: true, title: null, group: null, at: at(2) };
+  const postInfo = (body: object) => fetch(new URL("info", url), { method: "POST", body: JSON.stringify(body) });
+  for (const e of [done, done, { ...event("a", "running"), at: at(1) }]) assert.equal(await post(e), 200);
+  for (const e of [info, info, { ...info, unread: false, at: at(1) }]) await postInfo(e);
+  await post({ ...event("a", "running"), at: at(3) });
+  assert.deepEqual(seen, ["done", "running"]);
+  assert.deepEqual([(await s.next())![0], (await s.next())![0], (await s.next())![1].state], ["status", "info", "running"]);
+  assert.equal((await list())[0]!.info!.unread, true);
   s.leave();
 });

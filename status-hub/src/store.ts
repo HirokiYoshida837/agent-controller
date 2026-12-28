@@ -1,30 +1,43 @@
-import type { InfoEvent, SessionInfo, StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
-const keyOf = (e: { agent: string; sessionId: string }) => JSON.stringify([e.agent, e.sessionId]);
+type Event = { agent: string; sessionId: string; at: string };
+const keyOf = (e: Event) => JSON.stringify([e.agent, e.sessionId]);
+
+/** acp-relayは同じものを定期的に送り直す。前と同じか、前より古ければ false */
+const isNews = (event: Event, last: Event | undefined) =>
+  !last || (Date.parse(event.at) >= Date.parse(last.at) && JSON.stringify(event) !== JSON.stringify(last));
 
 /** セッションごとに、最後に届いた状態と情報を持つ。終わったセッションは残さない */
 export class StatusStore {
   #sessions = new Map<string, StatusEvent>();
   /** 状態とは別に届くので、分けて持つ */
-  #info = new Map<string, SessionInfo>();
+  #info = new Map<string, InfoEvent>();
 
-  put(event: StatusEvent): void {
+  /** 新しい内容だったかどうかを返す */
+  put(event: StatusEvent): boolean {
     const key = keyOf(event);
+    if (!isNews(event, this.#sessions.get(key))) return false;
     if (event.state === "ended") {
       this.#sessions.delete(key);
       this.#info.delete(key);
     } else this.#sessions.set(key, event);
+    return true;
   }
 
-  putInfo(event: InfoEvent): void {
-    const { unread, title, group } = event;
-    this.#info.set(keyOf(event), { unread, title, group });
+  /** 新しい内容だったかどうかを返す */
+  putInfo(event: InfoEvent): boolean {
+    const key = keyOf(event);
+    if (!isNews(event, this.#info.get(key))) return false;
+    this.#info.set(key, event);
+    return true;
   }
 
   snapshot(): StatusSnapshot {
     const sessions = [...this.#sessions].map(([key, event]) => {
       const info = this.#info.get(key);
-      return info ? { ...event, info } : event;
+      if (!info) return event;
+      const { unread, title, group } = info;
+      return { ...event, info: { unread, title, group } };
     });
     return { sessions };
   }

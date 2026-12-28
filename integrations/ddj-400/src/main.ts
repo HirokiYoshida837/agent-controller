@@ -78,7 +78,8 @@ while (!options.test) {
         connected = true;
         warned = false;
         log("status-hubにつながりました");
-      } else pads.update(message.data);
+      } else if (message.type === "status") pads.update(message.data);
+      else pads.updateInfo(message.data);
     }
     throw new Error("切断されました");
   } catch (e) {

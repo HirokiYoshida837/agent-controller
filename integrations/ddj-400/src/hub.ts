@@ -1,9 +1,12 @@
-import type { StatusEvent, StatusSnapshot } from "agent-controller-core";
+import type { InfoEvent, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 /** status-hubは15秒ごとにpingを送る。これだけ何も届かなければ切れたとみなす */
 const SILENCE_MS = 40_000;
 
-export type HubMessage = { type: "snapshot"; data: StatusSnapshot } | { type: "status"; data: StatusEvent };
+export type HubMessage =
+  | { type: "snapshot"; data: StatusSnapshot }
+  | { type: "status"; data: StatusEvent }
+  | { type: "info"; data: InfoEvent };
 
 /** SSEにつなぎ、切れるまで届いたものを順に返す。つながらなければ例外を投げる */
 export async function* subscribe(url: string): AsyncGenerator<HubMessage> {
@@ -36,6 +39,6 @@ function parse(frame: string): HubMessage | null {
     frame.split("\n").find((line) => line.startsWith(`${name}: `))?.slice(name.length + 2);
   const type = field("event");
   const data = field("data");
-  if (data === undefined || (type !== "snapshot" && type !== "status")) return null;
+  if (data === undefined || (type !== "snapshot" && type !== "status" && type !== "info")) return null;
   return { type, data: JSON.parse(data) } as HubMessage;
 }

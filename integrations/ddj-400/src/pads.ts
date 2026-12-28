@@ -1,6 +1,6 @@
-import type { SessionState, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, SessionState, StatusEvent, StatusSnapshot } from "agent-controller-core";
 
-const keyOf = (e: StatusEvent) => JSON.stringify([e.agent, e.sessionId]);
+const keyOf = (e: { agent: string; sessionId: string }) => JSON.stringify([e.agent, e.sessionId]);
 
 /**
  * どのセッションをどのパッドに出すかを決める。
@@ -9,6 +9,8 @@ const keyOf = (e: StatusEvent) => JSON.stringify([e.agent, e.sessionId]);
  */
 export class Pads {
   #sessions = new Map<string, SessionState>();
+  /** 読み終えたと分かっているセッション */
+  #read = new Set<string>();
   #slots: (string | null)[];
 
   constructor(count: number) {
@@ -16,22 +18,34 @@ export class Pads {
   }
 
   /** 一覧で作り直す。前からあるセッションの位置は変えない */
-  reset(sessions: StatusEvent[]): void {
+  reset(sessions: StatusSnapshot["sessions"]): void {
     const latest = new Map(sessions.map((e) => [keyOf(e), e.state]));
+    this.#read = new Set(sessions.filter((e) => e.info?.unread === false).map(keyOf));
     for (const key of this.#sessions.keys()) if (!latest.has(key)) this.#sessions.delete(key);
     for (const [key, state] of latest) this.#sessions.set(key, state);
     this.#assign();
   }
 
   update(event: StatusEvent): void {
-    if (event.state === "ended") this.#sessions.delete(keyOf(event));
-    else this.#sessions.set(keyOf(event), event.state);
+    if (event.state === "ended") {
+      this.#sessions.delete(keyOf(event));
+      this.#read.delete(keyOf(event));
+    } else this.#sessions.set(keyOf(event), event.state);
     this.#assign();
   }
 
-  /** パッドごとの状態。空きは null */
+  updateInfo(event: InfoEvent): void {
+    if (event.unread) this.#read.delete(keyOf(event));
+    else this.#read.add(keyOf(event));
+  }
+
+  /** パッドごとに見せる状態。空きは null。読み終えた done は、もう知らせなくてよいので idle として見せる */
   states(): (SessionState | null)[] {
-    return this.#slots.map((key) => (key === null ? null : this.#sessions.get(key)!));
+    return this.#slots.map((key) => {
+      if (key === null) return null;
+      const state = this.#sessions.get(key)!;
+      return state === "done" && this.#read.has(key) ? "idle" : state;
+    });
   }
 
   #assign(): void {

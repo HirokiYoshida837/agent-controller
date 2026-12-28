@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FileExporter } from "./exporters/file.ts";
 import { HttpExporter } from "./exporters/http.ts";
+import { ResendExporter } from "./exporters/resend.ts";
 import type { ReportError } from "./pipeline/interfaces.ts";
 import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
 import { StatusProcessor } from "./processors/status.ts";
@@ -35,12 +36,13 @@ export function createPipelines(config: Config, agentName: string, complain: (te
   }
   if (statusHub) {
     const report = reporter("statusHub");
-    pipelines.push(createPipeline(new StatusProcessor(agentName), new HttpExporter(statusHub, report), report));
+    const exporter = new ResendExporter(new HttpExporter(statusHub, report));
+    pipelines.push(createPipeline(new StatusProcessor(agentName), exporter, report));
   }
   if (statusHub && airInfo && startedByAir()) {
     const report = reporter("airInfo");
     const url = new URL("info", statusHub).href; // …/status の隣の …/info
-    pipelines.push(new AirSource(agentName, new HttpExporter(url, report), report));
+    pipelines.push(new AirSource(agentName, new ResendExporter(new HttpExporter(url, report)), report));
   }
   return pipelines;
 }

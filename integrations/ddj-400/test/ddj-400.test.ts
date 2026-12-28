@@ -31,6 +31,24 @@ test("一覧で作り直しても、残っているセッションの位置は�
   assert.deepEqual(pads.states(), [null, null, null]);
 });
 
+test("読み終えた done だけを idle として見せる", () => {
+  const pads = new Pads(1);
+  const info = (unread: boolean) => ({ agent: "claude", sessionId: "a", unread, title: null, group: null });
+  const at = "2026-12-28T00:00:00.000Z";
+  pads.update(event("a", "done"));
+  assert.deepEqual(pads.states(), ["done"]); // 未読か分からない
+  pads.updateInfo({ ...info(true), at });
+  assert.deepEqual(pads.states(), ["done"]);
+  pads.updateInfo({ ...info(false), at });
+  assert.deepEqual(pads.states(), ["idle"]);
+  pads.update(event("a", "needs_input"));
+  assert.deepEqual(pads.states(), ["needs_input"]);
+  pads.reset([{ ...event("a", "done"), info: info(false) }]);
+  assert.deepEqual(pads.states(), ["idle"]);
+  pads.reset([event("a", "done")]);
+  assert.deepEqual(pads.states(), ["done"]);
+});
+
 test("状態ごとに決まった光り方をする", () => {
   const at = (state: SessionState | null, ...times: number[]) => times.map((t) => isLit(state, t));
   assert.deepEqual(at(null, 0, 500), [false, false]);
@@ -53,6 +71,9 @@ test("status-hubの一覧と変化を順に受け取り、hubが止まると終�
   const long = { ...event("a", "done"), cwd: "/日本語/".repeat(3000) }; // 分割されて届いても読める
   await post(long);
   assert.deepEqual((await messages.next()).value, { type: "status", data: long });
+  const info = { agent: "claude", sessionId: "a", unread: false, title: "題名", group: null, at: long.at };
+  await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(info) });
+  assert.deepEqual((await messages.next()).value, { type: "info", data: info });
   hub.close();
   assert.equal((await messages.next()).done, true);
   await assert.rejects(subscribe(`${url}/stream`).next());
