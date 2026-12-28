@@ -1,0 +1,10 @@
+{
+  "name": "browser-pads",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": "src/main.ts",
+  "dependencies": {
+    "pad-core": "0.0.0"
+  }
+}

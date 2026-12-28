@@ -56,7 +56,7 @@ Ctrl+Cで終わり、パッドを消します。
 | 3秒に1回だけ短く光る | 用事はなく、選んでいない |
 
 - グループが5つ以上あると、5つ目からは出ません。
-- 割り当ては [pads.ts](src/pads.ts)、光り方は [lights.ts](src/lights.ts) で決めています。
+- 割り当ては [pads.ts](../pad-core/src/pads.ts)、光り方は [lights.ts](../pad-core/src/lights.ts) で決めています。
 
 ## セッションを開く
 
@@ -85,13 +85,7 @@ node integrations/controllers/ddj-400-connector/src/main.ts --test
 node integrations/controllers/ddj-400-connector/src/main.ts --terminal
 ```
 
-`--browser` を付けると、パッドをブラウザのページに出します。表示された `http://127.0.0.1:4710` を開いてください。クリックか、キーの1〜8で押せます。ポートは `--port` で変えられます。
-
-```bash
-node integrations/controllers/ddj-400-connector/src/main.ts --browser
-```
-
-パッドの割り当てと光り方は、実機と同じコードで動きます。MIDIの信号そのものは試せません。ページはこのPCからだけ開けます。
+実機がないときは、同じ割り当てと光り方をブラウザで試せる [browser-pads](../browser-pads/) もあります。
 
 status-hubを通して試すときは、`--test` を付けずに起動し、別のターミナルから状態を送ります。`state` を変えると光り方が変わります。
 

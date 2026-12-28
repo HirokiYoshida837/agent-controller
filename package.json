@@ -9,6 +9,8 @@
     "agent-controller-core",
     "acp-relay",
     "status-hub",
+    "integrations/controllers/pad-core",
+    "integrations/controllers/browser-pads",
     "integrations/controllers/ddj-400-connector",
     "integrations/viewers/status-page"
   ],

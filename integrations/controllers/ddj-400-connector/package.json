@@ -6,6 +6,6 @@
   "bin": "src/main.ts",
   "dependencies": {
     "@julusian/midi": "^3.9.0",
-    "agent-controller-core": "0.0.0"
+    "pad-core": "0.0.0"
   }
 }
