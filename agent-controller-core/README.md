@@ -4,7 +4,7 @@
 
 | ファイル | 内容 |
 |---|---|
-| [src/status.ts](src/status.ts) | [acp-relay](../acp-relay/) が [status-hub](../status-hub/) に送るデータ |
+| [src/status.ts](src/status.ts) | [acp-relay](../acp-relay/) が [status-hub](../status-hub/) に送るデータと、status-hubが返す一覧 |
 
 ```ts
 import type { StatusEvent } from "agent-controller-core";

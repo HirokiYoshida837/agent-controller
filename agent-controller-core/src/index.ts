@@ -1,1 +1,1 @@
-export type { SessionState, StatusEvent } from "./status.ts";
+export type { SessionState, StatusEvent, StatusSnapshot } from "./status.ts";

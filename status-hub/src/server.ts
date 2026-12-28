@@ -2,6 +2,7 @@ import type { StatusEvent } from "agent-controller-core";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { parseStatusEvent } from "./parse.ts";
 import { StatusStore } from "./store.ts";
+import { StatusStream } from "./stream.ts";
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -36,26 +37,45 @@ async function readEvent(req: IncomingMessage): Promise<StatusEvent> {
 }
 
 /**
- * POST /status  状態を1件受け取る
- * GET  /status  今の状態の一覧を返す
+ * POST /status         状態を1件受け取る
+ * GET  /status         今の状態の一覧を返す
+ * GET  /status/stream  今の状態の一覧と、その後の変化をSSEで流し続ける
  */
 export function createHub(onEvent: (event: StatusEvent) => void): Server {
   const store = new StatusStore();
-  return createServer(async (req, res) => {
+  const stream = new StatusStream();
+  const server = createServer(async (req, res) => {
     const reply = (status: number, body: object) =>
       res.writeHead(status, { "content-type": "application/json; charset=utf-8" }).end(JSON.stringify(body) + "\n");
     try {
       rejectBrowsers(req);
-      if (req.url !== "/status") throw new HttpError(404, "ありません");
-      if (req.method === "GET") reply(200, { sessions: store.list() });
-      else if (req.method === "POST") {
-        const event = await readEvent(req);
-        store.put(event);
-        onEvent(event);
-        reply(200, { ok: true });
-      } else throw new HttpError(405, "GETかPOSTを使ってください");
+      switch (`${req.method} ${req.url}`) {
+        case "GET /status":
+          reply(200, store.snapshot());
+          break;
+        case "GET /status/stream":
+          stream.subscribe(res, store.snapshot());
+          break;
+        case "POST /status": {
+          const event = await readEvent(req);
+          store.put(event);
+          stream.publish(event);
+          onEvent(event);
+          reply(200, { ok: true });
+          break;
+        }
+        default:
+          throw new HttpError(404, "ありません");
+      }
     } catch (e) {
       reply(e instanceof HttpError ? e.status : 500, { error: (e as Error).message });
     }
   });
+  const close = server.close.bind(server);
+  // SSEの接続は自分からは終わらないので、サーバーを閉じるときに一緒に終える
+  server.close = (callback) => {
+    stream.close();
+    return close(callback);
+  };
+  return server;
 }

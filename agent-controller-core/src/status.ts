@@ -24,3 +24,8 @@ export type StatusEvent = {
   /** 変わった時刻(ISO 8601) */
   at: string;
 };
+
+/** status-hubが返す、今の状態の一覧。セッションごとに、最後に届いたものが入る */
+export type StatusSnapshot = {
+  sessions: StatusEvent[];
+};

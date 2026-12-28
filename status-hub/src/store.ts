@@ -1,4 +1,4 @@
-import type { StatusEvent } from "agent-controller-core";
+import type { StatusEvent, StatusSnapshot } from "agent-controller-core";
 
 /** セッションごとに、最後に届いた状態を持つ。終わったセッションは残さない */
 export class StatusStore {
@@ -10,7 +10,7 @@ export class StatusStore {
     else this.#sessions.set(key, event);
   }
 
-  list(): StatusEvent[] {
-    return [...this.#sessions.values()];
+  snapshot(): StatusSnapshot {
+    return { sessions: [...this.#sessions.values()] };
   }
 }

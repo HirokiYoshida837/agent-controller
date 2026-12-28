@@ -1,8 +1,10 @@
 import type { StatusEvent } from "agent-controller-core";
 import assert from "node:assert/strict";
+import type { ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, type TestContext } from "node:test";
 import { createHub } from "../src/server.ts";
+import { StatusStream } from "../src/stream.ts";
 
 async function start(t: TestContext) {
   const seen: string[] = [];
@@ -39,8 +41,79 @@ test("形の合わないものは受け取らず、知らない項目は捨て�
 
 test("Webページからの読み書きと、大きすぎるデータを断る", async (t) => {
   const { url, post } = await start(t);
-  assert.equal(await post(event("a", "done"), { origin: "https://example.com" }), 403);
+  const headers = { origin: "https://example.com" };
+  assert.equal(await post(event("a", "done"), headers), 403);
+  assert.equal((await fetch(`${url}/stream`, { headers })).status, 403);
   assert.equal(await post("x".repeat(70_000)), 413);
   assert.equal((await fetch(url + "x")).status, 404);
-  assert.equal((await fetch(url, { method: "DELETE" })).status, 405);
+  assert.equal((await fetch(url, { method: "DELETE" })).status, 404);
+});
+
+/** SSEにつなぎ、イベントを1つずつ読む */
+async function subscribe(url: string) {
+  const abort = new AbortController();
+  const response = await fetch(`${url}/stream`, { signal: abort.signal });
+  assert.match(response.headers.get("content-type")!, /^text\/event-stream/);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  const next = async () => {
+    while (!buffer.includes("\n\n")) {
+      const { done, value } = await reader.read();
+      if (done) return null;
+      buffer += value;
+    }
+    const end = buffer.indexOf("\n\n");
+    const [, name, data] = /^event: (.*)\ndata: (.*)$/.exec(buffer.slice(0, end))!;
+    buffer = buffer.slice(end + 2);
+    return [name, JSON.parse(data!)];
+  };
+  return { next, leave: () => abort.abort() };
+}
+
+test("つないだ全員に、今の一覧と、その後の変化を順番どおり流す", async (t) => {
+  const { url, post } = await start(t);
+  await post(event("a", "running"));
+  const first = await subscribe(url);
+  const second = await subscribe(url);
+  await post(event("a", "done"));
+  const late = await subscribe(url);
+  await post(event("a", "ended"));
+
+  for (const s of [first, second]) {
+    assert.deepEqual(await s.next(), ["snapshot", { sessions: [event("a", "running")] }]);
+    assert.deepEqual(await s.next(), ["status", event("a", "done")]);
+    assert.deepEqual(await s.next(), ["status", event("a", "ended")]);
+  }
+  assert.deepEqual(await late.next(), ["snapshot", { sessions: [event("a", "done")] }]);
+  assert.deepEqual(await late.next(), ["status", event("a", "ended")]);
+
+  first.leave();
+  await post(event("b", "running"));
+  assert.deepEqual(await second.next(), ["status", event("b", "running")]);
+});
+
+test("サーバーを閉じると、つながっている相手の受信も終わる", async () => {
+  const server = createHub(() => {});
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const s = await subscribe(`http://127.0.0.1:${(server.address() as AddressInfo).port}/status`);
+  await s.next();
+  server.close();
+  assert.equal(await s.next(), null);
+});
+
+test("定期的にpingを流し、受け取りが遅すぎる相手だけを切断する", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const stream = new StatusStream();
+  const connect = (writableLength: number) => {
+    const res = { writableLength, sent: [] as string[], destroyed: false,
+      on() {}, writeHead() {}, end() {}, write(s: string) { res.sent.push(s); }, destroy() { res.destroyed = true; } };
+    stream.subscribe(res as unknown as ServerResponse, { sessions: [] });
+    return res;
+  };
+  const fast = connect(0);
+  const slow = connect(2 * 1024 * 1024);
+  t.mock.timers.tick(15_000);
+  assert.deepEqual([fast.sent.length, fast.sent[1], fast.destroyed], [2, ": ping\n\n", false]);
+  assert.deepEqual([slow.sent.length, slow.destroyed], [1, true]);
+  stream.close();
 });
