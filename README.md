@@ -15,18 +15,10 @@ ACP(Agent Client Protocol)のクライアントとAIエージェントの間に�
 
 ## 全体像
 
-```
- IntelliJ IDEA / Air ─┐                       ┌─ Claude Code
- シェルスクリプト     ─┼─ ACP ─ acp-relay ─ ACP ─┼─ Codex
- その他のACPクライアント ─┘          │              └─ その他のエージェント
-                                 │ コピー
-                     ┌───────────┼───────────┐
-                     ▼           ▼           ▼
-                status-hub    ログファイル   テレメトリー
-                     │
-                     ▼
-          DDJ-400など
-```
+![agent-controllerの構成図](docs/architecture.svg)
+
+- **状態の流れ(青):** acp-relayが会話とJetBrains Airから状態を読み取り、status-hubに送ります。ddj-400がそれを受け取り、パッドを光らせます。
+- **操作の流れ(オレンジ):** パッドを押すと、status-hubを通って頼みが届きます。セッションを開くのはacp-relay、一覧でグループを選ぶのはintellij-pluginです。
 
 接続先のエージェントは、設定ファイルで選べるようにします。
 
