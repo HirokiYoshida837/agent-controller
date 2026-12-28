@@ -39,7 +39,7 @@ async function readEvent<T>(req: IncomingMessage, parse: (text: string) => T): P
 /**
  * POST /status         状態を1件受け取る
  * POST /info           未読、タイトル、グループを1件受け取る
- * POST /open           セッションを開く頼みを受け取り、acp-relayに流す
+ * POST /open           セッションを開く頼みを受け取り、IntelliJのプラグインに流す
  * POST /select-group   グループを選ぶ頼みを受け取り、IntelliJのプラグインに流す
  * GET  /status         今の状態の一覧を返す
  * GET  /status/stream  今の状態の一覧と、その後の変化をSSEで流し続ける
@@ -84,8 +84,9 @@ export function createHub(
         }
         case "POST /open": {
           const request = await readEvent(req, parseOpenRequest);
-          if (!store.has(request)) throw new HttpError(404, "そのセッションはありません");
-          stream.publishOpen(request);
+          const airId = store.airId(request);
+          if (airId === undefined) throw new HttpError(404, "Airの一覧に、そのセッションはありません");
+          stream.publishOpen({ airId });
           onOpen(request);
           reply(200, { ok: true }); // 流しただけで、開けたかどうかは分からない
           break;

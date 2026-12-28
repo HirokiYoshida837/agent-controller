@@ -15,11 +15,13 @@ export function parseStatusEvent(text: string): StatusEvent {
 }
 
 export function parseInfoEvent(text: string): InfoEvent {
-  const { unread, title, group, ...rest } = Object(JSON.parse(text));
+  const { airId, unread, title, group, ...rest } = Object(JSON.parse(text));
+  // プラグインがJSONを簡単に読めるよう、使える文字を限る
+  if (typeof airId !== "string" || !/^[\w:.-]+$/.test(airId)) throw new Error("airId に使えない文字があります");
   if (typeof unread !== "boolean") throw new Error("unread は true か false にしてください");
   if (title !== null && typeof title !== "string") throw new Error("title は文字列か null にしてください");
   const { agent, sessionId, at } = parseCommon(rest);
-  return { agent, sessionId, unread, title, group: group === null ? null : parseGroup(group), at };
+  return { agent, sessionId, airId, unread, title, group: group === null ? null : parseGroup(group), at };
 }
 
 function parseGroup(raw: unknown): SessionGroup {

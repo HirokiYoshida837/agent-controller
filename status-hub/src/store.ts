@@ -32,8 +32,9 @@ export class StatusStore {
     return true;
   }
 
-  has(session: { agent: string; sessionId: string }): boolean {
-    return this.#sessions.has(keyOf(session));
+  /** Airの中でのid。Airの情報が届いていなければ undefined */
+  airId(session: { agent: string; sessionId: string }): string | undefined {
+    return this.#info.get(keyOf(session))?.airId;
   }
 
   hasGroup(id: string): boolean {
@@ -44,8 +45,8 @@ export class StatusStore {
     const sessions = [...this.#sessions].map(([key, event]) => {
       const info = this.#info.get(key);
       if (!info) return event;
-      const { unread, title, group } = info;
-      return { ...event, info: { unread, title, group } };
+      const { airId, unread, title, group } = info;
+      return { ...event, info: { airId, unread, title, group } };
     });
     return { sessions };
   }

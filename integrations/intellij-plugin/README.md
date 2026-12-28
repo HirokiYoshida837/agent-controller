@@ -1,10 +1,14 @@
 # intellij-plugin
 
-[status-hub](../../status-hub/) から頼みを受け取り、IntelliJ IDEAの「Agent Sessions」の一覧で、JetBrains Airのセッショングループを選ぶプラグインです。[ddj-400](../ddj-400/) の上段のパッドを押すと動きます。
+[status-hub](../../status-hub/) から頼みを受け取り、IntelliJ IDEAの「Agent Sessions」の一覧を操作するプラグインです。[ddj-400](../ddj-400/) のパッドを押すと動きます。
+
+| パッド | 動き |
+|---|---|
+| 上段 | グループの行を選ぶ。入力中の場所は変えない |
+| 下段 | セッションの行を選び、Enterを押したときと同じ処理で開く |
 
 - 一覧が閉じていれば開きます。開いているものを閉じることはありません。
-- 入力中の場所は変えません。エディタで入力していれば、そのまま続けられます。
-- グループが閉じたプロジェクトの下にあれば、プロジェクトを開いて見せます。
+- 行が閉じたプロジェクトやグループの下にあれば、開いて見せます。
 - ウィンドウが複数あれば、最後に使ったものの一覧を動かします。
 
 ## 入れ方
@@ -25,10 +29,11 @@ IntelliJ 2026.3以降が必要です。コードを変えたら、[build.gradle.
 
 ## 動作確認
 
-status-hubを動かし、Airのグループが届いてから、グループのidを送ります。idは `curl http://127.0.0.1:4700/status` で見られます。
+status-hubを動かし、Airのグループが届いてから、idを送ります。idは `curl http://127.0.0.1:4700/status` で見られます。
 
 ```bash
 curl http://127.0.0.1:4700/select-group -d '{"groupId":"..."}'
+curl http://127.0.0.1:4700/open -d '{"agent":"...","sessionId":"..."}'
 ```
 
 動かないときは、IntelliJのログ(`Help → Show Log in Explorer`)で `agentcontroller` を探します。
@@ -38,10 +43,11 @@ curl http://127.0.0.1:4700/select-group -d '{"groupId":"..."}'
 | `connected to status-hub` | status-hubにつながった |
 | `no Agent Sessions tool window` | Airの一覧を持つウィンドウがない |
 | `session list is not found` | ウィンドウの中に一覧が見つからない |
-| `session group is not in the list` | 一覧にそのグループの行がない。`rows` は、見えている行の種類 |
+| `... is not in the list` | 一覧にそのグループかセッションの行がない。`rows` は、見えている行の種類 |
 
 つなぐ先は `http://127.0.0.1:4700/status/stream` です。変えるときは、`Help → Edit Custom VM Options...` に `-DagentController.hub=URL` を足します。
 
 ## 制限
 
-- 一覧の行の型はAirの内部のもので、名前を頼りに読んでいます。Airの更新で動かなくなることがあります。読んでいるのは [SessionRow.java](src/main/java/agentcontroller/SessionRow.java) と [GroupSelector.java](src/main/java/agentcontroller/GroupSelector.java) です。
+- 「もっと見る」に隠れているなど、一覧に行がないセッションは開けません。
+- 一覧の行の型はAirの内部のもので、名前を頼りに読んでいます。Airの更新で動かなくなることがあります。読んでいるのは [SessionRow.java](src/main/java/agentcontroller/SessionRow.java) と [SessionList.java](src/main/java/agentcontroller/SessionList.java) です。

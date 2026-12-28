@@ -99,7 +99,7 @@ status-hubが動いていなくても中継には影響しませんが、終了�
 
 ### 未読、タイトル、グループも送る(JetBrains Air)
 
-`"airInfo": true` を足すと、Airでのセッションの情報も送ります。終わった結果をまだ読んでいないかどうか、タイトル、グループの3つです。どれかが変わるたびに、`statusHub` の隣の `/info` に送ります。
+`"airInfo": true` を足すと、Airでのセッションの情報も送ります。終わった結果をまだ読んでいないかどうか、タイトル、グループと、Airの中でのidです。どれかが変わるたびに、`statusHub` の隣の `/info` に送ります。
 
 **Airの一覧にあり、アーカイブしていないすべてのセッションが対象です。** まだ開いていないものや、acp-relayを通さないものは、状態もAirから受け取って `statusHub` に送ります。acp-relayを通っているものの状態は、速くて細かいACPのほうを使います。
 
@@ -118,7 +118,7 @@ status-hubが動いていなくても中継には影響しませんが、終了�
 - acp-relayを通さないセッションの `agent` にも、`--agent` の名前が入ります。`airInfo` を有効にしたまま、Airに `--agent` の違うacp-relayを2つ以上登録すると、同じセッションが重なって届きます。
 - `air-ide` が使えなくても、中継と状態の送信は続けます。
 
-これを有効にすると、逆向きの頼みも受け取ります。status-hubの `/open` に頼みが届くと、Airの一覧にあるセッションなら `air-ide session open` で開きます([open-requests.ts](src/sources/open-requests.ts))。**開けるのは、IntelliJでプロジェクトとして開いているもののセッションだけです。** Airにフォルダとして追加しただけだと、`air-ide` は成功と返しますが、画面は変わりません(2026.2で確認)。
+status-hubに届いた情報は、[IntelliJのプラグイン](../integrations/intellij-plugin/)がセッションを開くときにも使います。acp-relay自身は、Airの画面を操作しません。
 
 ## 動作確認
 

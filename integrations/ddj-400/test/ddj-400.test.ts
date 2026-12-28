@@ -12,7 +12,7 @@ const event = (sessionId: string, state: SessionState): StatusEvent => ({
 });
 
 const info = (sessionId: string, group: string | null, order = 0, unread = false): InfoEvent => ({
-  agent: "claude", sessionId, unread, title: null, at: "2026-12-28T00:00:00.000Z",
+  agent: "claude", sessionId, airId: sessionId, unread, title: null, at: "2026-12-28T00:00:00.000Z",
   group: group === null ? null : { id: group, name: `名前${group}`, assignedAt: new Date(order).toISOString() },
 });
 /** セッションを足す。order はグループに入れた順 */
@@ -81,7 +81,7 @@ test("一覧で作り直しても、順番と選んだグループは変えな�
   add(pads, "a", "running", "A");
   pads.press(1);
   const { group } = info("a", "A");
-  pads.reset([event("z", "running"), event("y", "done"), { ...event("a", "done"), info: { unread: false, title: null, group } }, event("x", "idle")]);
+  pads.reset([event("z", "running"), event("y", "done"), { ...event("a", "done"), info: { airId: "a", unread: false, title: null, group } }, event("x", "idle")]);
   // a は既読、y は未読か不明。グループなしの idle は出さない
   assert.deepEqual(opens(pads), ["y", "z", null, null]);
   assert.deepEqual(pads.states(), ["idle", "done", null, null, "done", "running", null, null]);
@@ -112,7 +112,7 @@ test("status-hubの一覧と変化を順に受け取り、hubが止まると終�
   const long = { ...event("a", "done"), cwd: "/日本語/".repeat(3000) }; // 分割されて届いても読める
   await post(long);
   assert.deepEqual((await messages.next()).value, { type: "status", data: long });
-  const info = { agent: "claude", sessionId: "a", unread: false, title: "題名", group: null, at: long.at };
+  const info = { agent: "claude", sessionId: "a", airId: "a", unread: false, title: "題名", group: null, at: long.at };
   await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(info) });
   assert.deepEqual((await messages.next()).value, { type: "info", data: info });
   await requestOpen(`${url}/stream`, { agent: "claude", sessionId: "a" });

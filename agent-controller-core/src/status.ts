@@ -36,6 +36,8 @@ export type SessionGroup = {
 
 /** ACPからは分からない、セッションの情報。JetBrains Airから起動されたときだけ分かる */
 export type SessionInfo = {
+  /** Airの中でのid。画面でセッションの行を探すのに使う */
+  airId: string;
   /** 終わった結果を、まだ読んでいない */
   unread: boolean;
   /** 会話の内容が入ることがある */
@@ -50,8 +52,14 @@ export type InfoEvent = { agent: string; sessionId: string } & SessionInfo & {
     at: string;
   };
 
-/** セッションをエディタで開く頼み。status-hubが受け取り、acp-relayに流す */
+/** セッションを開く頼み。status-hubが受け取り、OpenSessionRequest にして流す */
 export type OpenRequest = { agent: string; sessionId: string };
+
+/** JetBrains Airでセッションを開く頼み。status-hubがIntelliJのプラグインに流す */
+export type OpenSessionRequest = {
+  /** SessionInfo の airId */
+  airId: string;
+};
 
 /** JetBrains Airの一覧でグループを選ぶ頼み。status-hubが受け取り、IntelliJのプラグインに流す */
 export type SelectGroupRequest = {

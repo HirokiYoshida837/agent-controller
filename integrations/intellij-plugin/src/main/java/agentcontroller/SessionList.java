@@ -10,14 +10,20 @@ import com.intellij.openapi.wm.ToolWindowManager;
 import com.intellij.ui.tree.TreeVisitor;
 import com.intellij.util.ui.UIUtil;
 import com.intellij.util.ui.tree.TreeUtil;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.swing.JTree;
+import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
-/** Agent Sessionsの一覧で、グループの行を選ぶ。入力中の場所は変えない。すべて画面のスレッドで動かす */
-final class GroupSelector {
-  private static final Logger LOG = Logger.getInstance(GroupSelector.class);
+/** Agent Sessionsの一覧を操作する。すべて画面のスレッドで動かす */
+final class SessionList {
+  private static final Logger LOG = Logger.getInstance(SessionList.class);
   private static final String TOOL_WINDOW = "air.threads";
   private static final String TREE = "AgentSessionsTree";
   /** 一覧を開いた直後は、まだ行がないことがある */
@@ -25,12 +31,29 @@ final class GroupSelector {
   private static final int ATTEMPTS = 10;
 
   /** 最後の頼み。続けて届いたら、前のものはやめる */
-  private static Object latest;
+  private static Request latest;
 
-  private GroupSelector() {}
+  private SessionList() {}
 
-  static void select(String groupId) {
-    Object request = new Object();
+  /** グループの行を選ぶ。入力中の場所は変えない */
+  static void selectGroup(String groupId) {
+    find("group " + groupId, row -> groupId.equals(SessionRow.groupIdOf(row)), true, tree -> {});
+  }
+
+  /** セッションの行を選び、Enterを押したときと同じ処理で開く */
+  static void openSession(String airId) {
+    find("session " + airId, row -> airId.equals(SessionRow.airIdOf(row)), false, SessionList::pressEnter);
+  }
+
+  private static void pressEnter(JTree tree) {
+    ActionListener enter = tree.getActionForKeyStroke(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0));
+    if (enter == null) LOG.info("session list has no Enter action");
+    else enter.actionPerformed(new ActionEvent(tree, ActionEvent.ACTION_PERFORMED, null));
+  }
+
+  /** 行を探して選び、選べたら then を呼ぶ */
+  private static void find(String name, Predicate<Object> wanted, boolean isGroup, Consumer<JTree> then) {
+    Request request = new Request(name, wanted, isGroup, then);
     latest = request;
     ToolWindow window = findToolWindow();
     if (window == null) {
@@ -38,31 +61,33 @@ final class GroupSelector {
       return;
     }
     // show はフォーカスを移さない。見えていれば何もしないので、閉じてしまうこともない
-    if (window.isVisible()) attempt(request, window, groupId, ATTEMPTS);
-    else window.show(() -> attempt(request, window, groupId, ATTEMPTS));
+    if (window.isVisible()) attempt(request, window, ATTEMPTS);
+    else window.show(() -> attempt(request, window, ATTEMPTS));
   }
 
-  private static void attempt(Object request, ToolWindow window, String groupId, int left) {
+  private static void attempt(Request request, ToolWindow window, int left) {
     if (latest != request || window.isDisposed()) return;
+    JTree tree = findTree(window);
     if (left == 0) {
-      JTree tree = findTree(window);
-      LOG.info(tree == null ? "session list is not found" : "session group is not in the list: " + groupId + ", rows: " + kindsOf(tree));
+      LOG.info(tree == null ? "session list is not found" : request.name + " is not in the list, rows: " + kindsOf(tree));
       return;
     }
     Runnable retry = () -> {
-      Timer timer = new Timer(RETRY_MS, e -> attempt(request, window, groupId, left - 1));
+      Timer timer = new Timer(RETRY_MS, e -> attempt(request, window, left - 1));
       timer.setRepeats(false);
       timer.start();
     };
-    JTree tree = findTree(window);
     if (tree == null) {
       retry.run();
       return;
     }
-    TreeUtil.promiseSelect(tree, visitor(groupId))
-        .onSuccess(path -> {
-          if (path == null) UIUtil.invokeLaterIfNeeded(retry);
-        })
+    TreeUtil.promiseSelect(tree, visitor(request))
+        .onSuccess(path -> UIUtil.invokeLaterIfNeeded(() -> {
+          if (path == null) retry.run();
+          // 選んだ後にほかの行へ移っていたら、違うものを開いてしまうので何もしない
+          else if (latest == request && path.equals(tree.getSelectionPath())) request.then.accept(tree);
+          else LOG.info(request.name + " was found, but the selection moved on");
+        }))
         .onError(e -> UIUtil.invokeLaterIfNeeded(retry));
   }
 
@@ -95,11 +120,11 @@ final class GroupSelector {
     return false;
   }
 
-  private static TreeVisitor visitor(String groupId) {
+  private static TreeVisitor visitor(Request request) {
     return path -> {
       Object row = TreeUtil.getLastUserObject(path);
-      if (groupId.equals(SessionRow.groupIdOf(row))) return TreeVisitor.Action.INTERRUPT;
-      return hasGroups(row) ? TreeVisitor.Action.CONTINUE : TreeVisitor.Action.SKIP_CHILDREN;
+      if (request.wanted.test(row)) return TreeVisitor.Action.INTERRUPT;
+      return mayContain(row, request.isGroup) ? TreeVisitor.Action.CONTINUE : TreeVisitor.Action.SKIP_CHILDREN;
     };
   }
 
@@ -110,9 +135,14 @@ final class GroupSelector {
     return kinds;
   }
 
-  /** グループとセッションの下に、グループはない */
-  private static boolean hasGroups(Object row) {
-    String kind = SessionRow.kindOf(row);
-    return !kind.equals("SessionFolder") && !kind.equals("Thread") && !kind.equals("WorktreeThread");
+  /** セッションの下には、グループもセッションも探さない。グループの下にグループはない */
+  private static boolean mayContain(Object row, boolean isGroup) {
+    return switch (SessionRow.kindOf(row)) {
+      case "Thread", "WorktreeThread" -> false;
+      case "SessionFolder" -> !isGroup;
+      default -> true;
+    };
   }
+
+  private record Request(String name, Predicate<Object> wanted, boolean isGroup, Consumer<JTree> then) {}
 }

@@ -26,6 +26,18 @@ final class SessionRow {
     }
   }
 
+  /** セッションの行ならAirでのid、それ以外は null */
+  static String airIdOf(Object row) {
+    String kind = kindOf(row);
+    if (!kind.equals("Thread") && !kind.equals("WorktreeThread")) return null;
+    try {
+      Object identity = call(call(idOf(row), "getRowId"), "getLocalSessionIdentity");
+      return (String) call(call(identity, "getLocalSessionId"), "getValue");
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      return null;
+    }
+  }
+
   private static Object idOf(Object row) {
     return row instanceof NodeDescriptor<?> descriptor ? descriptor.getElement() : row;
   }

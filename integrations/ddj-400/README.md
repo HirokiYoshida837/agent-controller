@@ -62,8 +62,8 @@ Ctrl+Cで終わり、パッドを消します。
 
 下段の光っているパッドを押すと、そのセッションをJetBrains Airで開きます。空いているパッドを押しても何も起きません。
 
-- acp-relayの設定で `airInfo` を有効にする必要があります。
-- IntelliJでプロジェクトとして開いているものだけが開きます。詳しくは [acp-relayのREADME](../../acp-relay/README.md) にあります。
+- [IntelliJのプラグイン](../intellij-plugin/)と、acp-relayの設定の `airInfo` が必要です。
+- 「Agent Sessions」の一覧に行があるものだけが開きます。
 
 ## グループを選ぶ
 

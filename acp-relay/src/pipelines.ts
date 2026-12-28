@@ -1,4 +1,4 @@
-import type { InfoEvent, OpenRequest, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, StatusEvent } from "agent-controller-core";
 import { join } from "node:path";
 import type { Config } from "./config.ts";
 import { FileExporter } from "./exporters/file.ts";
@@ -9,7 +9,6 @@ import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
 import { StatusProcessor } from "./processors/status.ts";
 import { SummaryProcessor } from "./processors/summary.ts";
 import { AirSource, startedByAir } from "./sources/air.ts";
-import { receiveOpenRequests } from "./sources/open-requests.ts";
 
 /** 使うpipelineの一覧。processorやexporterを増やしたら、ここで組み合わせる */
 export function createPipelines(config: Config, agentName: string, complain: (text: string) => void): Pipeline[] {
@@ -48,13 +47,7 @@ export function createPipelines(config: Config, agentName: string, complain: (te
       info: new ResendExporter<InfoEvent>(new HttpExporter(url, report)),
       status: new ResendExporter<StatusEvent>(new HttpExporter(statusHub, report)),
     };
-    const air = new AirSource(agentName, exporters, report);
-    pipelines.push(air);
-
-    const stop = new AbortController();
-    const onRequest = (r: OpenRequest) => void (r.agent === agentName && air.open(r.sessionId));
-    void receiveOpenRequests(`${statusHub}/stream`, onRequest, stop.signal);
-    pipelines.push({ accept() {}, close: async () => stop.abort() });
+    pipelines.push(new AirSource(agentName, exporters, report));
   }
   return pipelines;
 }

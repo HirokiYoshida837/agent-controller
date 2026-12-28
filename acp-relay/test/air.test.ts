@@ -1,13 +1,10 @@
-import type { InfoEvent, OpenRequest, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, StatusEvent } from "agent-controller-core";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import type { AddressInfo } from "node:net";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { createHub } from "../../status-hub/src/server.ts";
 import { AirSource } from "../src/sources/air.ts";
-import { receiveOpenRequests } from "../src/sources/open-requests.ts";
 
 const fake = join(import.meta.dirname, "fake-air-ide.ts");
 const item = (resource: string, agentSessionId: string | undefined, activity: string, group?: string) => ({
@@ -37,7 +34,7 @@ function setup(t: TestContext, first: string) {
     while (!done()) await new Promise((r) => setTimeout(r, 10));
   };
   const open = (sessionId: string) => source.accept({ at: "", from: "agent", message: { id: 1, result: { sessionId } } });
-  return { path, source, save, events, states, errors, until, open };
+  return { source, save, events, states, errors, until, open };
 }
 
 test("情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
@@ -52,9 +49,9 @@ test("情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
   await until(() => events.length === 3);
   const group = { id: "g", name: "G", assignedAt: "1970-01-01T00:00:00.000Z" };
   assert.deepEqual(events.map(({ at, ...e }) => e), [
-    { agent: "claude", sessionId: "s1", unread: true, title: "題名", group: null },
-    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: null },
-    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group },
+    { agent: "claude", sessionId: "s1", airId: "a", unread: true, title: "題名", group: null },
+    { agent: "claude", sessionId: "s1", airId: "a", unread: false, title: "題名", group: null },
+    { agent: "claude", sessionId: "s1", airId: "a", unread: false, title: "題名", group },
   ]);
   assert.deepEqual(errors, []);
 });
@@ -82,42 +79,6 @@ test("中継していないセッションの状態を出し、なくなった�
   assert.deepEqual(states.splice(0), ["relayed idle"]);
   await source.close();
   assert.deepEqual(states.sort(), ["a ended", "relayed ended"]);
-});
-
-test("一覧にあるセッションを、Airでのidで開く", { timeout: 15_000 }, async (t) => {
-  const { path, source, save, events, errors, until } = setup(t, '{"items":[]}');
-  save(item("a", "s1", "READY"));
-  await until(() => events.length === 1);
-  await source.open("知らないもの");
-  assert.equal(existsSync(`${path}.opened`), false);
-  await source.open("s1");
-  assert.equal(readFileSync(`${path}.opened`, "utf8"), "a");
-  assert.deepEqual(errors, []);
-});
-
-test("status-hubが止まっていても、つながった後の頼みを受け取る", { timeout: 15_000 }, async (t) => {
-  const hub = createHub(() => {});
-  const listen = (port: number) => new Promise<void>((r) => hub.listen(port, "127.0.0.1", r));
-  await listen(0);
-  const { port } = hub.address() as AddressInfo;
-  await new Promise((r) => hub.close(r));
-  const url = `http://127.0.0.1:${port}`;
-  const got: OpenRequest[] = [];
-  const stop = new AbortController();
-  const receiving = receiveOpenRequests(`${url}/status/stream`, (r) => got.push(r), stop.signal);
-  const late = createHub(() => {});
-  await new Promise<void>((r) => late.listen(port, "127.0.0.1", r));
-  t.after(() => late.close());
-  const post = (path: string, body: object) => fetch(url + path, { method: "POST", body: JSON.stringify(body) });
-  const session = { agent: "claude", sessionId: "s1" };
-  await post("/status", { ...session, cwd: null, state: "done", at: "2026-12-28T00:00:00.000Z" });
-  while (got.length === 0) {
-    await post("/open", session); // つながるまでに流れたものは届かない
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  assert.deepEqual(got[0], session);
-  stop.abort();
-  await receiving;
 });
 
 test("IDEに断られたら、1度だけ知らせてやめる", { timeout: 15_000 }, async (t) => {

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 860" role="img" aria-labelledby="title desc">
   <title id="title">agent-controllerの構成図</title>
-  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400がDDJ-400のパッドを光らせる。パッドを押すと、status-hubを通ってacp-relayがセッションを開き、IntelliJのプラグインがグループを選ぶ。</desc>
+  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400がDDJ-400のパッドを光らせる。パッドを押すと、status-hubを通ってIntelliJのプラグインに頼みが届き、グループを選ぶか、セッションを開く。</desc>
   <style>
     text { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; fill: #1f2937; }
     .h1 { font-size: 22px; font-weight: 700; }
@@ -39,7 +39,7 @@
   <text x="195" y="270" class="note mid">「Agent Sessions」の一覧</text>
   <rect x="60" y="510" width="270" height="130" rx="10" class="own"/>
   <text x="195" y="556" class="name mid">intellij-plugin</text>
-  <text x="195" y="584" class="note mid">一覧でグループの行を選ぶ</text>
+  <text x="195" y="584" class="note mid">グループを選び、セッションを開く</text>
 
   <!-- 中央 -->
   <rect x="560" y="84" width="220" height="42" rx="10" class="own"/>
@@ -81,12 +81,12 @@
   <text x="880" y="340" class="label mid">要約</text>
 
   <!-- 状態 -->
-  <path d="M332 275H538" class="line state"/>
-  <text x="445" y="265" class="label mid t-state">未読・題名・グループ</text>
-  <text x="445" y="293" class="code mid">air-ide session list</text>
-  <path d="M610 382V508" class="line state"/>
-  <text x="598" y="440" class="label end t-state">状態と情報</text>
-  <text x="598" y="459" class="code end">POST /status, /info</text>
+  <path d="M332 315H538" class="line state"/>
+  <text x="445" y="305" class="label mid t-state">未読・題名・グループ</text>
+  <text x="445" y="333" class="code mid">air-ide session list</text>
+  <path d="M670 382V508" class="line state"/>
+  <text x="658" y="440" class="label end t-state">状態と情報</text>
+  <text x="658" y="459" class="code end">POST /status, /info</text>
   <path d="M802 545H958" class="line state"/>
   <text x="880" y="535" class="label mid t-state">状態と情報</text>
   <text x="880" y="563" class="code mid">SSE</text>
@@ -102,17 +102,11 @@
   <text x="880" y="595" class="label mid t-ops">頼み</text>
   <text x="880" y="623" class="code mid">POST /open,</text>
   <text x="880" y="638" class="code mid">/select-group</text>
-  <path d="M730 508V382" class="line ops"/>
-  <text x="742" y="440" class="label t-ops">セッションを開く頼み</text>
-  <text x="742" y="459" class="code">SSE open</text>
-  <path d="M538 345H332" class="line ops"/>
-  <text x="445" y="335" class="label mid t-ops">セッションを開く</text>
-  <text x="445" y="363" class="code mid">air-ide session open</text>
   <path d="M538 575H332" class="line ops"/>
-  <text x="445" y="565" class="label mid t-ops">グループを選ぶ頼み</text>
-  <text x="445" y="593" class="code mid">SSE select-group</text>
+  <text x="445" y="565" class="label mid t-ops">頼み</text>
+  <text x="445" y="593" class="code mid">SSE open, select-group</text>
   <path d="M195 508V382" class="line ops"/>
-  <text x="207" y="450" class="label t-ops">行を選ぶ</text>
+  <text x="207" y="450" class="label t-ops">一覧を操作</text>
 
   <!-- 凡例 -->
   <path d="M60 740H110" class="line acp both"/>
