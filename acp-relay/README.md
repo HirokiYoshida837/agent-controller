@@ -95,6 +95,24 @@ ACPクライアントとAIエージェントの間に入る中継プログラム
 
 status-hubが動いていないときに変わった状態は、再送せずに捨てます。中継には影響しませんが、終了が最大2秒ほど遅れます。
 
+### 未読、タイトル、グループも送る(JetBrains Air)
+
+`"airInfo": true` を足すと、Airでのセッションの情報も送ります。終わった結果をまだ読んでいないかどうか、タイトル、グループの名前の3つです。どれかが変わるたびに、`statusHub` の隣の `/info` に送ります。
+
+```json
+{
+  "agents": {},
+  "statusHub": "http://127.0.0.1:4700/status",
+  "airInfo": true
+}
+```
+
+これらはACPのメッセージだけでは分からないので、Airの `air-ide` コマンドから受け取ります。`air-ide session list --watch` を起動したままにして変化の合図にし、合図が来るたびに `air-ide session list --json` で確かめます。処理は [air.ts](src/sources/air.ts) にあります。
+
+- Airから起動されたときだけ動きます。それ以外では何もしません。
+- 送るのは、中継しているセッションの分だけです。**タイトルには会話の内容が入ることがあります。**
+- `air-ide` が使えなくても、中継と状態の送信は続けます。
+
 ## 動作確認
 
 Git Bashで実行します。まず1つ指示を送ります。`acp-relay` のコードを変えた後にIDEから試すときは、IDEを再起動してください。
@@ -165,7 +183,8 @@ src/
 │   ├── interfaces.ts  AcpRecord、Processor、Exporterの定義
 │   └── pipeline.ts    processorとexporterをつなぎ、失敗を中に閉じ込める
 ├── processors/        Processorの実装
-└── exporters/         Exporterの実装
+├── exporters/         Exporterの実装
+└── sources/           ACP以外から受け取るもの(Airの情報)
 ```
 
 出力を増やすときは、次のようにします。
@@ -188,3 +207,4 @@ src/
 - Codexで使うアダプター
 - テレメトリーで取る項目
 - 古いログファイルを消す方法
+- Airの情報を受け取るかどうかを、起動オプションで指定する方法。今は、Airが渡す環境変数の有無([air.ts](src/sources/air.ts) の `startedByAir`)と、設定の `airInfo` で決めている。環境から推測するのをやめ、Airに登録する起動コマンドで明示したい

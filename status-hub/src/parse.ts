@@ -1,4 +1,4 @@
-import type { SessionState, StatusEvent } from "agent-controller-core";
+import type { InfoEvent, SessionState, StatusEvent } from "agent-controller-core";
 
 // SessionState に種類が増えたとき、ここに足し忘れると型チェックで分かる
 const STATES: Record<SessionState, true> = {
@@ -7,11 +7,25 @@ const STATES: Record<SessionState, true> = {
 
 /** 届いたJSONを検査し、決まった項目だけを取り出す */
 export function parseStatusEvent(text: string): StatusEvent {
-  const { agent, sessionId, cwd, state, at } = Object(JSON.parse(text));
-  if (typeof agent !== "string" || !agent) throw new Error("agent がありません");
-  if (typeof sessionId !== "string" || !sessionId) throw new Error("sessionId がありません");
+  const { cwd, state, ...rest } = Object(JSON.parse(text));
+  const { agent, sessionId, at } = parseCommon(rest);
   if (cwd !== null && typeof cwd !== "string") throw new Error("cwd は文字列か null にしてください");
   if (typeof state !== "string" || !Object.hasOwn(STATES, state)) throw new Error("state が不明な値です");
-  if (typeof at !== "string" || Number.isNaN(Date.parse(at))) throw new Error("at が時刻ではありません");
   return { agent, sessionId, cwd, state: state as SessionState, at };
+}
+
+export function parseInfoEvent(text: string): InfoEvent {
+  const { unread, title, group, ...rest } = Object(JSON.parse(text));
+  if (typeof unread !== "boolean") throw new Error("unread は true か false にしてください");
+  if (title !== null && typeof title !== "string") throw new Error("title は文字列か null にしてください");
+  if (group !== null && typeof group !== "string") throw new Error("group は文字列か null にしてください");
+  const { agent, sessionId, at } = parseCommon(rest);
+  return { agent, sessionId, unread, title, group, at };
+}
+
+function parseCommon({ agent, sessionId, at }: Record<string, unknown>) {
+  if (typeof agent !== "string" || !agent) throw new Error("agent がありません");
+  if (typeof sessionId !== "string" || !sessionId) throw new Error("sessionId がありません");
+  if (typeof at !== "string" || Number.isNaN(Date.parse(at))) throw new Error("at が時刻ではありません");
+  return { agent, sessionId, at };
 }

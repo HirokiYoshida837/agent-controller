@@ -126,4 +126,6 @@ test("設定の誤りを見つける", () => {
   assert.throws(() => parseConfig('{"agents":{},"logs":{"messages":"none"}}'), /logs.messages/);
   assert.throws(() => parseConfig('{"agents":{},"logs":{"status":"off"}}'), /logs.status/);
   assert.throws(() => parseConfig('{"agents":{},"statusHub":"localhost:4700"}'), /statusHub/);
+  assert.throws(() => parseConfig('{"agents":{},"airInfo":true}'), /airInfo/);
+  assert.equal(parseConfig('{"agents":{}}').airInfo, false);
 });

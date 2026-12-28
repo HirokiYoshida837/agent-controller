@@ -10,7 +10,14 @@ export type LogConfig = {
   /** 状態の変化 */
   status: boolean;
 };
-export type Config = { agents: Record<string, AgentConfig>; logDir: string; logs: LogConfig; statusHub: string | null };
+export type Config = {
+  agents: Record<string, AgentConfig>;
+  logDir: string;
+  logs: LogConfig;
+  statusHub: string | null;
+  /** JetBrains Airから未読、タイトル、グループを受け取り、statusHubに送る */
+  airInfo: boolean;
+};
 
 const home = join(homedir(), ".agent-controller");
 export const defaultConfigPath = join(home, "config.json");
@@ -32,7 +39,11 @@ export function parseConfig(text: string): Config {
   }
   const logDir = raw.logDir ?? join(home, "logs");
   if (typeof logDir !== "string") throw new Error("logDir は文字列にしてください");
-  return { agents, logDir, logs: parseLogs(raw.logs ?? {}), statusHub: parseStatusHub(raw.statusHub) };
+  const { airInfo = false } = raw;
+  if (typeof airInfo !== "boolean") throw new Error("airInfo は true か false にしてください");
+  const statusHub = parseStatusHub(raw.statusHub);
+  if (airInfo && !statusHub) throw new Error("airInfo を使うには statusHub も書いてください");
+  return { agents, logDir, logs: parseLogs(raw.logs ?? {}), statusHub, airInfo };
 }
 
 /** 状態の送り先のURL。省略したときは送らない */

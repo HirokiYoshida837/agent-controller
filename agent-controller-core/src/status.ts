@@ -25,7 +25,26 @@ export type StatusEvent = {
   at: string;
 };
 
-/** status-hubが返す、今の状態の一覧。セッションごとに、最後に届いたものが入る */
+/** ACPからは分からない、セッションの情報。JetBrains Airから起動されたときだけ分かる */
+export type SessionInfo = {
+  /** 終わった結果を、まだ読んでいない */
+  unread: boolean;
+  /** 会話の内容が入ることがある */
+  title: string | null;
+  /** 入っているセッショングループの名前 */
+  group: string | null;
+};
+
+/** 情報のどれかが変わるたびに、acp-relayがstatus-hubに1件送る。変わっていない項目も入れる */
+export type InfoEvent = { agent: string; sessionId: string } & SessionInfo & {
+    /** acp-relayが気づいた時刻(ISO 8601) */
+    at: string;
+  };
+
+/**
+ * status-hubが返す、今の状態の一覧。セッションごとに、最後に届いたものが入る。
+ * info は、1度も届いていなければ付かない
+ */
 export type StatusSnapshot = {
-  sessions: StatusEvent[];
+  sessions: (StatusEvent & { info?: SessionInfo })[];
 };

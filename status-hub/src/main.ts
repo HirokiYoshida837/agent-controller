@@ -21,8 +21,11 @@ function readPort(): number {
 }
 
 const port = readPort();
-const server = createHub(({ at, agent, sessionId, state }) => {
-  console.log(`${new Date(at).toLocaleTimeString()}  ${agent}  ${sessionId.slice(0, 8)}  ${state}`);
-});
+const print = (e: { at: string; agent: string; sessionId: string }, text: string) =>
+  console.log(`${new Date(e.at).toLocaleTimeString()}  ${e.agent}  ${e.sessionId.slice(0, 8)}  ${text}`);
+const server = createHub(
+  (e) => print(e, e.state),
+  (e) => print(e, [e.unread ? "未読" : "既読", e.title, e.group && `[${e.group}]`].filter(Boolean).join("  ")),
+);
 server.on("error", (e) => fail(`起動できません: ${e.message}`, 1));
 server.listen(port, "127.0.0.1", () => console.log(`http://127.0.0.1:${port}/status で待ち受けています`));

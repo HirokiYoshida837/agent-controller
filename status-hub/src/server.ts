@@ -1,6 +1,6 @@
-import type { StatusEvent } from "agent-controller-core";
+import type { InfoEvent, StatusEvent } from "agent-controller-core";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import { parseStatusEvent } from "./parse.ts";
+import { parseInfoEvent, parseStatusEvent } from "./parse.ts";
 import { StatusStore } from "./store.ts";
 import { StatusStream } from "./stream.ts";
 
@@ -21,7 +21,7 @@ function rejectBrowsers({ headers }: IncomingMessage): void {
     throw new HttpError(403, "このPCのプログラムからだけ使えます");
 }
 
-async function readEvent(req: IncomingMessage): Promise<StatusEvent> {
+async function readEvent<T>(req: IncomingMessage, parse: (text: string) => T): Promise<T> {
   const chunks: Buffer[] = [];
   let bytes = 0;
   for await (const chunk of req) {
@@ -30,7 +30,7 @@ async function readEvent(req: IncomingMessage): Promise<StatusEvent> {
     chunks.push(chunk);
   }
   try {
-    return parseStatusEvent(Buffer.concat(chunks).toString("utf8"));
+    return parse(Buffer.concat(chunks).toString("utf8"));
   } catch (e) {
     throw new HttpError(400, (e as Error).message);
   }
@@ -38,10 +38,14 @@ async function readEvent(req: IncomingMessage): Promise<StatusEvent> {
 
 /**
  * POST /status         状態を1件受け取る
+ * POST /info           未読、タイトル、グループを1件受け取る
  * GET  /status         今の状態の一覧を返す
  * GET  /status/stream  今の状態の一覧と、その後の変化をSSEで流し続ける
  */
-export function createHub(onEvent: (event: StatusEvent) => void): Server {
+export function createHub(
+  onEvent: (event: StatusEvent) => void,
+  onInfo: (event: InfoEvent) => void = () => {},
+): Server {
   const store = new StatusStore();
   const stream = new StatusStream();
   const server = createServer(async (req, res) => {
@@ -57,10 +61,18 @@ export function createHub(onEvent: (event: StatusEvent) => void): Server {
           stream.subscribe(res, store.snapshot());
           break;
         case "POST /status": {
-          const event = await readEvent(req);
+          const event = await readEvent(req, parseStatusEvent);
           store.put(event);
           stream.publish(event);
           onEvent(event);
+          reply(200, { ok: true });
+          break;
+        }
+        case "POST /info": {
+          const event = await readEvent(req, parseInfoEvent);
+          store.putInfo(event);
+          stream.publishInfo(event);
+          onInfo(event);
           reply(200, { ok: true });
           break;
         }

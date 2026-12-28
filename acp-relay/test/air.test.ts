@@ -1,0 +1,59 @@
+import type { InfoEvent } from "agent-controller-core";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { AirSource } from "../src/sources/air.ts";
+
+const fake = join(import.meta.dirname, "fake-air-ide.ts");
+const item = (resource: string, agentSessionId: string | undefined, activity: string, group?: string) => ({
+  resource, title: "題名", _meta: { "x-air-ij": { agentSessionId, activity, group: group && { id: "g", name: group } } },
+});
+
+function setup(t: TestContext, first: string) {
+  const dir = mkdtempSync(join(tmpdir(), "air-source-"));
+  const path = join(dir, "list.json");
+  const save = (...items: object[]) => writeFileSync(path, JSON.stringify({ items }));
+  writeFileSync(path, first);
+  const events: InfoEvent[] = [];
+  const errors: string[] = [];
+  const exporter = { export: (e: InfoEvent) => void events.push(e), close: async () => {} };
+  const source = new AirSource("claude", exporter, (e) => errors.push(e.message), { command: process.execPath, args: [fake, path] });
+  t.after(async () => {
+    await source.close();
+    rmSync(dir, { recursive: true, maxRetries: 5 });
+  });
+  const until = async (done: () => boolean) => {
+    while (!done()) await new Promise((r) => setTimeout(r, 10));
+  };
+  const open = (sessionId: string) => source.accept({ at: "", from: "agent", message: { id: 1, result: { sessionId } } });
+  return { save, events, errors, until, open };
+}
+
+test("中継しているセッションの、情報の変化だけを出す", { timeout: 15_000 }, async (t) => {
+  const { save, events, errors, until, open } = setup(t, '{"items":[]}');
+  open("s1");
+  save(item("a", "s1", "UNREAD"), item("b", "他のacp-relayのもの", "UNREAD"));
+  await until(() => events.length === 1);
+  save(item("a", undefined, "READY")); // sessionIdが一時的に消えても、同じセッションとして扱う
+  await until(() => events.length === 2);
+  save(item("a", "s1", "PROCESSING")); // 未読でないことは変わらないので、何も出さない
+  await new Promise((r) => setTimeout(r, 600));
+  save(item("a", "s1", "READY", "G"));
+  await until(() => events.length === 3);
+  assert.deepEqual(events.map(({ at, ...e }) => e), [
+    { agent: "claude", sessionId: "s1", unread: true, title: "題名", group: null },
+    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: null },
+    { agent: "claude", sessionId: "s1", unread: false, title: "題名", group: "G" },
+  ]);
+  assert.deepEqual(errors, []);
+});
+
+test("IDEに断られたら、1度だけ知らせてやめる", { timeout: 15_000 }, async (t) => {
+  const { errors, events, until, open } = setup(t, "refuse");
+  await until(() => errors.length > 0);
+  open("s1");
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual([errors, events], [["air-ideがIDEに断られました"], []]);
+});

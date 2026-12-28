@@ -117,3 +117,27 @@ test("定期的にpingを流し、受け取りが遅すぎる相手だけを切�
   assert.deepEqual([slow.sent.length, slow.destroyed], [1, true]);
   stream.close();
 });
+
+test("情報を状態とは別に受け取り、一覧に付けて流す", async (t) => {
+  const { url, post, list } = await start(t);
+  const postInfo = async (body: unknown) =>
+    (await fetch(new URL("info", url), { method: "POST", body: JSON.stringify(body) })).status;
+  const info = { unread: true, title: "題名", group: null };
+  const infoEvent = { agent: "claude", sessionId: "a", ...info, at: "2026-12-28T00:00:00.000Z" };
+  await post(event("a", "done"));
+  const s = await subscribe(url);
+  await s.next();
+  for (const bad of [{ unread: "yes" }, { title: 1 }, { group: undefined }])
+    assert.equal(await postInfo({ ...infoEvent, ...bad }), 400);
+  assert.equal(await postInfo({ ...infoEvent, secret: "x" }), 200);
+  assert.deepEqual(await s.next(), ["info", infoEvent]);
+  assert.deepEqual(await list(), [{ ...event("a", "done"), info }]);
+
+  // 状態が変わっても情報は残り、終わったら一緒に消える
+  await post(event("a", "running"));
+  assert.deepEqual(await list(), [{ ...event("a", "running"), info }]);
+  await post(event("a", "ended"));
+  await post(event("a", "idle"));
+  assert.deepEqual(await list(), [event("a", "idle")]);
+  s.leave();
+});

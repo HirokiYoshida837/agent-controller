@@ -6,6 +6,7 @@ import type { ReportError } from "./pipeline/interfaces.ts";
 import { createPipeline, type Pipeline } from "./pipeline/pipeline.ts";
 import { StatusProcessor } from "./processors/status.ts";
 import { SummaryProcessor } from "./processors/summary.ts";
+import { AirSource, startedByAir } from "./sources/air.ts";
 
 /** 使うpipelineの一覧。processorやexporterを増やしたら、ここで組み合わせる */
 export function createPipelines(config: Config, agentName: string, complain: (text: string) => void): Pipeline[] {
@@ -18,7 +19,7 @@ export function createPipelines(config: Config, agentName: string, complain: (te
     };
   };
 
-  const { logDir, logs, statusHub } = config;
+  const { logDir, logs, statusHub, airInfo } = config;
   const pipelines: Pipeline[] = [];
   if (logs.messages !== "off") {
     const report = reporter("messages");
@@ -35,6 +36,11 @@ export function createPipelines(config: Config, agentName: string, complain: (te
   if (statusHub) {
     const report = reporter("statusHub");
     pipelines.push(createPipeline(new StatusProcessor(agentName), new HttpExporter(statusHub, report), report));
+  }
+  if (statusHub && airInfo && startedByAir()) {
+    const report = reporter("airInfo");
+    const url = new URL("info", statusHub).href; // …/status の隣の …/info
+    pipelines.push(new AirSource(agentName, new HttpExporter(url, report), report));
   }
   return pipelines;
 }
