@@ -9,16 +9,19 @@
 
 ## 入れ方
 
-ビルドにはIntelliJに付いているJavaを使うので、ほかに入れるものはありません。リポジトリの直下で実行します。
+Gradleでビルドします。JavaはIntelliJに付いているものを使い、Gradleは初回に自動でダウンロードされるので、先に入れておくものはありません。Git Bashで、このフォルダから実行します。
 
 ```bash
-node integrations/intellij-plugin/build.ts "E:/ProgramFiles/IntelliJ IDEA"
+export JAVA_HOME="E:/ProgramFiles/IntelliJ IDEA/jbr"
+./gradlew buildPlugin
 ```
 
-1. IntelliJの `Settings → Plugins → ⚙ → Install Plugin from Disk...` で、できた `integrations/intellij-plugin/dist/agent-controller-plugin.jar` を選びます。
+IntelliJが別の場所にあれば、`JAVA_HOME` と、[gradle.properties](gradle.properties) の `ideaHome` を変えます。ビルドには、この場所のIntelliJをそのまま使います。
+
+1. IntelliJの `Settings → Plugins → ⚙ → Install Plugin from Disk...` で、できた `build/distributions/agent-controller-plugin-<バージョン>.zip` を選びます。
 2. 再起動を求められたら、IntelliJを再起動します。
 
-IntelliJ 2026.3以降が必要です。コードを変えたら、ビルドして同じ手順で入れ直します。
+IntelliJ 2026.3以降が必要です。コードを変えたら、[build.gradle.kts](build.gradle.kts) の `version` を上げてビルドし、同じ手順で入れ直します。
 
 ## 動作確認
 
@@ -41,4 +44,4 @@ curl http://127.0.0.1:4700/select-group -d '{"groupId":"..."}'
 
 ## 制限
 
-- 一覧の行の型はAirの内部のもので、名前を頼りに読んでいます。Airの更新で動かなくなることがあります。読んでいるのは [SessionRow.java](src/agentcontroller/SessionRow.java) と [GroupSelector.java](src/agentcontroller/GroupSelector.java) です。
+- 一覧の行の型はAirの内部のもので、名前を頼りに読んでいます。Airの更新で動かなくなることがあります。読んでいるのは [SessionRow.java](src/main/java/agentcontroller/SessionRow.java) と [GroupSelector.java](src/main/java/agentcontroller/GroupSelector.java) です。

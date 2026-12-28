@@ -40,7 +40,7 @@ ACPのProxy Chainsは、まだドラフトのため使いません(2026年12月�
 
 ## 開発
 
-すべてTypeScriptで書き、Node.js 24以降でビルドせずに実行します。
+TypeScriptで書き、Node.js 24以降でビルドせずに実行します。[integrations/intellij-plugin](integrations/intellij-plugin/) だけはJavaで書き、Gradleでビルドします。
 
 ```
 npm install
