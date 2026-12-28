@@ -2,16 +2,15 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { PAD_COUNT } from "./pads.ts";
-import type { Surface } from "./surface.ts";
+import { PAD_COUNT, type Surface } from "pad-core";
 
-const PAGE = join(import.meta.dirname, "browser.html");
+const PAGE = join(import.meta.dirname, "page.html");
 const MAX_BODY_BYTES = 1024;
 /** ページに書いたもの以外は読み込ませない */
 const POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'";
 
 /**
- * 機器がなくても試せるように、パッドをブラウザのページに出す。クリックがパッドの代わりになる。
+ * 8つのパッドをブラウザのページに出す。クリックがパッドの代わりになる。
  *
  * GET  /        ページ
  * GET  /lights  パッドの光を、変わるたびにSSEで流す

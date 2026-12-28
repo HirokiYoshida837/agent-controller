@@ -1,14 +1,5 @@
 import { Input, Output } from "@julusian/midi";
-import { PAD_COUNT } from "./pads.ts";
-
-/** パッドを光らせ、押されたことを受け取る先 */
-export interface Surface {
-  /** パッドが押されるたびに、0から始まる番号で呼ぶ */
-  onPress(handler: (pad: number) => void): void;
-  show(lit: boolean[]): void;
-  /** すべて消して終わる */
-  close(): void;
-}
+import { PAD_COUNT, type Surface } from "pad-core";
 
 const DEVICE = "DDJ-400";
 /** 左デッキのHOT CUEモードのパッド1。番号は1ずつ増える。光らせるときも、押されたときも同じ */
