@@ -1,4 +1,4 @@
-# ddj-400
+# ddj-400-connector
 
 [status-hub](../../status-hub/) から状態を受け取ってDDJ-400のパッドを光らせ、押されたパッドのセッションを開く常駐プログラムです。
 
@@ -12,7 +12,7 @@
 
    ```bash
    node status-hub/src/main.ts
-   node integrations/ddj-400/src/main.ts
+   node integrations/ddj-400-connector/src/main.ts
    ```
 
 Ctrl+Cで終わり、パッドを消します。
@@ -74,7 +74,7 @@ Ctrl+Cで終わり、パッドを消します。
 `--test` を付けると、status-hubなしですべての光り方を試せます。パッド1から順に `running`、`needs_input`、`done`、`error`、`idle` です。
 
 ```bash
-node integrations/ddj-400/src/main.ts --test
+node integrations/ddj-400-connector/src/main.ts --test
 ```
 
 光らないときは、左デッキがHOT CUEモードかを確かめ、パッドを1度押してから試し直してください。
@@ -82,7 +82,7 @@ node integrations/ddj-400/src/main.ts --test
 `--terminal` を付けると、DDJ-400の代わりに文字で表示します。キーの1〜8が、パッドを押す代わりになります。`--test` と一緒にも使えます。
 
 ```bash
-node integrations/ddj-400/src/main.ts --terminal
+node integrations/ddj-400-connector/src/main.ts --terminal
 ```
 
 status-hubを通して試すときは、`--test` を付けずに起動し、別のターミナルから状態を送ります。`state` を変えると光り方が変わります。

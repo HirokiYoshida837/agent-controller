@@ -9,13 +9,13 @@ const RECONNECT_MS = 2000;
 const FRAME_MS = 50;
 /** --test で、パッド1から順に見せるもの */
 const TEST_STATES = ["running", "needs_input", "done", "error", "idle"] as const;
-const USAGE = `usage: ddj-400 [--hub URL] [--terminal] [--test]
+const USAGE = `usage: ddj-400-connector [--hub URL] [--terminal] [--test]
 
   --hub URL    status-hubのstream (既定: http://127.0.0.1:4700/status/stream)
   --terminal   DDJ-400の代わりに、パッドを文字で表示する
   --test       status-hubにつながず、パッド1から順にすべての光り方を見せる`;
 
-const log = (text: string) => console.error(`ddj-400: ${text}`);
+const log = (text: string) => console.error(`ddj-400-connector: ${text}`);
 function fail(text: string, code: number): never {
   log(text);
   process.exit(code);

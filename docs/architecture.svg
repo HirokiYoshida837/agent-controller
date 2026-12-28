@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 860" role="img" aria-labelledby="title desc">
   <title id="title">agent-controllerの構成図</title>
-  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400がDDJ-400のパッドを光らせる。パッドを押すと、status-hubを通ってIntelliJのプラグインに頼みが届き、グループを選ぶか、セッションを開く。</desc>
+  <desc id="desc">IntelliJ IDEAのJetBrains Airとエージェントの間をacp-relayが中継する。acp-relayは状態をstatus-hubに送り、ddj-400-connectorがDDJ-400のパッドを光らせる。パッドを押すと、status-hubを通ってIntelliJのプラグインに頼みが届き、グループを選ぶか、セッションを開く。</desc>
   <style>
     text { font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif; fill: #1f2937; }
     .h1 { font-size: 22px; font-weight: 700; }
@@ -61,7 +61,7 @@
   <rect x="960" y="320" width="220" height="60" rx="10" class="ext"/>
   <text x="1070" y="355" class="note mid">ログファイル</text>
   <rect x="960" y="510" width="220" height="130" rx="10" class="own"/>
-  <text x="1070" y="552" class="name mid">ddj-400</text>
+  <text x="1070" y="552" class="name mid">ddj-400-connector</text>
   <text x="1070" y="580" class="note mid">状態を光に、</text>
   <text x="1070" y="600" class="note mid">パッドを頼みに変える</text>
   <rect x="960" y="740" width="220" height="80" rx="10" class="ext"/>

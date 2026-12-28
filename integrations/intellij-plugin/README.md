@@ -1,6 +1,6 @@
 # intellij-plugin
 
-[status-hub](../../status-hub/) から頼みを受け取り、IntelliJ IDEAの「Agent Sessions」の一覧を操作するプラグインです。[ddj-400](../ddj-400/) のパッドを押すと動きます。
+[status-hub](../../status-hub/) から頼みを受け取り、IntelliJ IDEAの「Agent Sessions」の一覧を操作するプラグインです。[ddj-400-connector](../ddj-400-connector/) のパッドを押すと動きます。
 
 | パッド | 動き |
 |---|---|

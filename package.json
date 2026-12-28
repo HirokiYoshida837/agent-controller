@@ -9,7 +9,7 @@
     "agent-controller-core",
     "acp-relay",
     "status-hub",
-    "integrations/ddj-400"
+    "integrations/ddj-400-connector"
   ],
   "scripts": {
     "test": "node --test \"*/test/*.test.ts\" \"integrations/*/test/*.test.ts\"",
